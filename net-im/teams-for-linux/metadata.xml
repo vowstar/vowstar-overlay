@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vowstar@gmail.com</email>
+		<name>Huang Rui</name>
+	</maintainer>
+	<upstream>
+		<bugs-to>https://github.com/IsmaelMartinez/teams-for-linux/issues</bugs-to>
+		<changelog>https://github.com/IsmaelMartinez/teams-for-linux/releases</changelog>
+		<remote-id type="github">IsmaelMartinez/teams-for-linux</remote-id>
+	</upstream>
+	<longdescription lang="en">
+		Unofficial Microsoft Teams client for Linux, distributed as a precompiled
+		Electron application.
+	</longdescription>
+	<longdescription lang="zh">
+		Linux 上的非官方 Microsoft Teams 客户端，以预编译 Electron 应用形式分发。
+	</longdescription>
+</pkgmetadata>
