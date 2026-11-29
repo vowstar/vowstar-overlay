@@ -514,9 +514,9 @@ zig_src_unpack() {
 		for zig_dep in "${zig_deps[@]}"; do
 			# Hide now-spammy hash from stdout
 			if [[ -f "${WORKDIR}/${zig_dep}" ]]; then
-				ezig fetch --save-exact="${zig_dep##-*}" "file://${WORKDIR}/${zig_dep}" > /dev/null
+				ezig fetch --save-exact="${zig_dep##-*}" "file://localhost${WORKDIR}/${zig_dep}" > /dev/null
 			else
-				ezig fetch --save-exact="${zig_dep##-*}" "file://${DISTDIR}/${zig_dep}" > /dev/null
+				ezig fetch --save-exact="${zig_dep##-*}" "file://localhost${DISTDIR}/${zig_dep}" > /dev/null
 			fi
 		done
 
@@ -531,7 +531,7 @@ zig_src_unpack() {
 		for zig_dep in "${zig_deps[@]}"; do
 			# Hide now-spammy hash from stdout
 			ezig fetch --global-cache-dir "${ZBS_ECLASS_DIR}/" \
-				"file://${DISTDIR}/${zig_dep}" > /dev/null
+				"file://localhost${DISTDIR}/${zig_dep}" > /dev/null
 		done
 
 		# For 0.15 and before:
