@@ -55,6 +55,7 @@ CRATES="
 	clang-sys@1.9.1
 	clap@4.6.7
 	clap_builder@4.6.7
+	clap_complete@4.6.12
 	clap_derive@4.6.7
 	clap_lex@1.1.1
 	cmake@0.1.58
@@ -396,8 +397,6 @@ SRC_URI="
 "
 
 S="${WORKDIR}/agent-wechat-${PV}/packages/native-client-rust"
-
-PATCHES=( "${FILESDIR}/${P}-wxgf-rlimit.patch" )
 
 LICENSE="MIT"
 # Dependent crate licenses
