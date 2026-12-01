@@ -421,3 +421,13 @@ src_install() {
 
 	systemd_douserunit "${FILESDIR}"/agent-wechat.service
 }
+
+pkg_postinst() {
+	elog "Start the Agent WeChat user service as the target user, not root:"
+	elog "  systemctl --user daemon-reload"
+	elog "  systemctl --user enable --now agent-wechat"
+	elog "Create and sign in an account with:"
+	elog "  wx accounts create --alias me"
+	elog "  wx --account me auth login"
+	elog "Accounts and the API token live in ~/.local/share/agent-wechat."
+}

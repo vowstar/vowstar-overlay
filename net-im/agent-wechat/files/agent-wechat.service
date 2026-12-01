@@ -6,6 +6,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+# ReadWritePaths needs the directory to exist; + runs this before mount namespacing.
+ExecStartPre=+/usr/bin/install -d -m 0700 %h/.local/share/agent-wechat
 ExecStart=/usr/bin/wx serve
 Restart=on-failure
 RestartSec=5
