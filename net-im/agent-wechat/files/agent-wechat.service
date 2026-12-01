@@ -14,6 +14,9 @@ RestartSec=5
 TimeoutStopSec=30
 KillSignal=SIGTERM
 UMask=0077
+# profile_lease() stores flock files in $XDG_RUNTIME_DIR/agent-wechat-profile-locks.
+RuntimeDirectory=agent-wechat-profile-locks
+RuntimeDirectoryMode=0700
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
