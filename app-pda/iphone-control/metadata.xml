@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vowstar@gmail.com</email>
+		<name>Huang Rui</name>
+	</maintainer>
+	<longdescription lang="en">
+		iphone-control drives a real USB-connected iPhone or iPad from Linux
+		without a Mac or a paid developer account. A long-running daemon owns
+		the device through usbmuxd, offering taps, typing, scrolling,
+		screenshots, app launch and a live viewer over a 0600 Unix socket, and
+		exposes the same actions to Claude Code and other MCP clients. Native
+		control needs iOS 27 or later; older versions use WebDriverAgent signed
+		with a free Apple ID, whose anisette data comes from a third-party
+		server by default and can be pointed at a self-hosted one with
+		ICTL_ANISETTE_URL.
+	</longdescription>
+	<longdescription lang="zh">
+		iphone-control 让 Linux 无需 Mac 或付费开发者账号即可操作通过 USB
+		连接的 iPhone 或 iPad。常驻守护进程通过 usbmuxd 管理设备，经 0600
+		的 Unix 套接字提供点击、输入、滚动、截图、启动 App 和实时画面，
+		并把同样的操作以 MCP 工具交给 Claude Code 等客户端。原生控制需要
+		iOS 27 及以上，旧版本改用免费 Apple ID 签名的 WebDriverAgent，
+		其 anisette 数据默认取自第三方服务器，可用 ICTL_ANISETTE_URL
+		指向自建服务。
+	</longdescription>
+	<upstream>
+		<remote-id type="github">Derrors/iphone-control</remote-id>
+		<bugs-to>https://github.com/Derrors/iphone-control/issues</bugs-to>
+	</upstream>
+</pkgmetadata>
