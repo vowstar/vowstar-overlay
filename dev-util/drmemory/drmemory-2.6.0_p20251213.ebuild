@@ -55,6 +55,9 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/${P}-gcc15-fixes.patch"
+	"${FILESDIR}/${P}-remove-missing-headers.patch"
+	"${FILESDIR}/${P}-lz4-1.11.patch"
+	"${FILESDIR}/${P}-tests-no-werror.patch"
 )
 
 QA_FLAGS_IGNORED="
@@ -95,6 +98,11 @@ src_prepare() {
 src_configure() {
 	# DynamoRIO needs specific compiler flags
 	filter-flags -fstack-protector-strong -fstack-clash-protection
+	# DynamoRIO's static library finalizer aborts on lto-wrapper warnings
+	filter-flags -flto
+	filter-ldflags -flto
+	# GCC 16 defaults to C23, where bool is a keyword
+	append-cflags -std=gnu17
 	append-flags -fno-stack-protector
 
 	# Avoid AVX-512 for portability

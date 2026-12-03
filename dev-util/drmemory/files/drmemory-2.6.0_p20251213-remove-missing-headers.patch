@@ -1,0 +1,25 @@
+Remove two headers that recent kernels no longer install. The ioctl
+entries using them are already disabled.
+
+--- a/drsyscall/linux_defines.h
++++ b/drsyscall/linux_defines.h
+@@ -159,8 +159,6 @@
+ #elif !defined(ANDROID)
+ # include <sys/mtio.h>
+ #endif
+-#include <linux/netrom.h>
+-#include <linux/scc.h>
+ 
+ /* i#911: linux/smb_fs.h is missing on FC16 so we define on our own */
+ #define SMB_IOC_GETMOUNTUID             _IOR('u', 1, __kernel_old_uid_t)
+--- a/dynamorio/ext/drsyscall/linux_defines.h
++++ b/dynamorio/ext/drsyscall/linux_defines.h
+@@ -150,8 +150,6 @@
+ #elif !defined(ANDROID)
+ #    include <sys/mtio.h>
+ #endif
+-#include <linux/netrom.h>
+-#include <linux/scc.h>
+ 
+ /* i#911: linux/smb_fs.h is missing on FC16 so we define on our own */
+ #define SMB_IOC_GETMOUNTUID _IOR('u', 1, __kernel_old_uid_t)

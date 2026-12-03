@@ -1,0 +1,16 @@
+The test programs contain deliberate invalid memory operations and use
+C99-era identifiers, which newer GCC versions reject under -Werror and
+the C23 default.
+
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -24,6 +24,9 @@
+ cmake_minimum_required(VERSION 3.7)
+ 
+ include(${PROJECT_SOURCE_DIR}/make/policies.cmake NO_POLICY_SCOPE)
++
++add_compile_options(-Wno-error)
++add_compile_options($<$<COMPILE_LANGUAGE:C>:-std=gnu17>)
+ 
+ # Passing long to runsuite auto-enables release build tests.
+ # It also sets this option, which we can use for test configurations

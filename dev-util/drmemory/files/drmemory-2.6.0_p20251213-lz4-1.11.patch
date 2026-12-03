@@ -1,0 +1,26 @@
+LZ4 1.11.0 replaced the reserved[3] array in LZ4F_preferences_t with
+separate scalar fields, so the positional initializer no longer compiles.
+
+--- a/dynamorio/clients/drcachesim/tracer/output.cpp
++++ b/dynamorio/clients/drcachesim/tracer/output.cpp
+@@ -67,6 +67,7 @@
+ #    include <zlib.h>
+ #endif
+ #ifdef HAS_LZ4
+ #    include <lz4frame.h>
++#    include <lz4.h>
+ #endif
+ 
+@@ -254,6 +255,12 @@
+     /*fastest compressionLevel=*/0,
+     /*autoFlush=*/0,
+     /*do not favorDecSpeed=*/0,
++#if LZ4_VERSION_NUMBER >= 11100
++    /*nbWorkers=*/0,
++    /*reserved1=*/0,
++    /*reserved0=*/0,
++#else
+     /*reserved=*/ { 0, 0, 0 },
++#endif
+ };
+ #endif
