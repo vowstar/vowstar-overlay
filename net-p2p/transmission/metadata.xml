@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vowstar@gmail.com</email>
+		<name>Huang Rui</name>
+	</maintainer>
+	<longdescription lang="en">
+		A fast, easy, and free BitTorrent client. This copy backports the
+		upstream Qt 6.12 fix for the DetailsDialog build.
+	</longdescription>
+	<longdescription lang="zh">
+		快速、易用且免费的 BitTorrent 客户端。此副本回移植了上游针对
+		Qt 6.12 的 DetailsDialog 构建修复。
+	</longdescription>
+	<use>
+		<flag name="cli">Build command-line client</flag>
+		<flag name="debug">Enable assertions</flag>
+	</use>
+	<upstream>
+		<remote-id type="github">transmission/transmission</remote-id>
+	</upstream>
+</pkgmetadata>

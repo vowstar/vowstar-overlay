@@ -1,0 +1,14 @@
+Backport of upstream commit b4ee349abff792fc78fd87a09fb9918cb01df1f6
+(transmission PR #9304, backport of #9303 to 4.1.x). Fixes the Qt 6.12
+build, where QFile is no longer included transitively.
+
+--- a/qt/DetailsDialog.cc
++++ b/qt/DetailsDialog.cc
+@@ -13,6 +13,7 @@
+ #include <QDateTime>
+ #include <QDesktopServices>
+ #include <QEvent>
++#include <QFile>
+ #include <QFont>
+ #include <QFontMetrics>
+ #include <QHeaderView>
