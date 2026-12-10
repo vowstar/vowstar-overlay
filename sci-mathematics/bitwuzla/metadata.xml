@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+  <maintainer type="person">
+    <email>vowstar@gmail.com</email>
+    <name>Huang Rui</name>
+  </maintainer>
+  <longdescription lang="en">
+    Bitwuzla is a satisfiability modulo theories (SMT) solver for the theories
+    of fixed-size bit-vectors, floating-point arithmetic, arrays, uninterpreted
+    functions and their combinations.
+  </longdescription>
+  <longdescription lang="zh">
+    Bitwuzla 是一个可满足性模理论 (SMT) 求解器，支持定长位向量、浮点算术、
+    数组、未解释函数及其组合理论。
+  </longdescription>
+  <upstream>
+    <remote-id type="github">bitwuzla/bitwuzla</remote-id>
+  </upstream>
+</pkgmetadata>
