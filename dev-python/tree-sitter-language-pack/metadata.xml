@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vowstar@gmail.com</email>
+		<name>Huang Rui</name>
+	</maintainer>
+	<upstream>
+		<remote-id type="github">Goldziher/tree-sitter-language-pack</remote-id>
+	</upstream>
+	<longdescription lang="en">
+		Python package exposing more than 170 Tree-sitter grammars through a
+		common interface. It compiles the bundled grammar sources and reuses
+		the system C#, YAML and embedded-template parsers for those languages.
+	</longdescription>
+	<longdescription lang="zh">
+		通过统一接口提供 170 多种 Tree-sitter 语法的 Python 包。它会编译自带的
+		语法源码，并对 C#、YAML 和 embedded-template 复用系统安装的解析器。
+	</longdescription>
+</pkgmetadata>
