@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vowstar@gmail.com</email>
+		<name>Huang Rui</name>
+	</maintainer>
+	<upstream>
+		<remote-id type="github">tree-sitter/tree-sitter-embedded-template</remote-id>
+	</upstream>
+	<longdescription lang="en">
+		Python bindings for the Tree-sitter embedded-template grammar. The
+		grammar covers ERB, EJS and similar templates and is used by
+		tree-sitter-language-pack.
+	</longdescription>
+	<longdescription lang="zh">
+		Tree-sitter 的 embedded-template 语法 Python 绑定。该语法用于 ERB、
+		EJS 等模板，并由 tree-sitter-language-pack 使用。
+	</longdescription>
+</pkgmetadata>
