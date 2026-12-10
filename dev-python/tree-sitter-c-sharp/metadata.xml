@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>vowstar@gmail.com</email>
+		<name>Huang Rui</name>
+	</maintainer>
+	<upstream>
+		<remote-id type="github">tree-sitter/tree-sitter-c-sharp</remote-id>
+	</upstream>
+	<longdescription lang="en">
+		Python bindings for the Tree-sitter C# grammar. The module exposes
+		tree_sitter_c_sharp.language() for use with the tree-sitter runtime.
+	</longdescription>
+	<longdescription lang="zh">
+		Tree-sitter 的 C# 语法 Python 绑定。模块提供
+		tree_sitter_c_sharp.language()，供 tree-sitter 运行时加载语法。
+	</longdescription>
+</pkgmetadata>
