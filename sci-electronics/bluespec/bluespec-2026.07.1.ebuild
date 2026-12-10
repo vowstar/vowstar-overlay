@@ -69,10 +69,6 @@ BDEPEND="
 	virtual/pkgconfig
 "
 
-PATCHES=(
-	"${FILESDIR}"/${PN}-2022.01-libstp-stub-makefile.patch
-)
-
 # Do not complain about CFLAGS etc since we don't use them
 QA_FLAGS_IGNORED="
 	usr/share/bsc/bsc-${PV}/bin/core/.*
