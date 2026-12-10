@@ -3,7 +3,7 @@
 
 EAPI=8
 
-MY_LLVM_PV="6279700538792da0c5a08e17babfe9b6e824c69f"
+MY_LLVM_PV="aa4455f06d7145f81ad1671a0d1cf7962079a457"
 CMAKE_BUILD_TYPE="Release"
 PYTHON_COMPAT=( python3_{13..14} )
 inherit cmake python-r1
