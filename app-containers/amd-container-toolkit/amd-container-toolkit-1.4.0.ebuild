@@ -23,6 +23,8 @@ fi
 LICENSE="Apache-2.0"
 SLOT="0/${PV}"
 
+BDEPEND=">=dev-lang/go-1.26.0"
+
 # Tests may require specific environmental setups or additional hardware.
 RESTRICT="test"
 
