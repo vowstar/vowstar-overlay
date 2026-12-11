@@ -19,9 +19,9 @@ KEYWORDS="~amd64 ~arm64 ~riscv"
 
 RDEPEND="
 	>=dev-python/tree-sitter-0.25.2[${PYTHON_USEDEP}]
-	dev-python/tree-sitter-c-sharp[${PYTHON_USEDEP}]
-	dev-python/tree-sitter-embedded-template[${PYTHON_USEDEP}]
-	dev-libs/tree-sitter-yaml[python,${PYTHON_USEDEP}]
+	>=dev-libs/tree-sitter-c-sharp-0.23.1[python,${PYTHON_USEDEP}]
+	>=dev-libs/tree-sitter-embedded-template-0.25.0[python,${PYTHON_USEDEP}]
+	>=dev-libs/tree-sitter-yaml-0.7.2[python,${PYTHON_USEDEP}]
 "
 BDEPEND="
 	dev-python/cython
