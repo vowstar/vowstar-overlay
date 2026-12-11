@@ -91,6 +91,10 @@ _get_tsg_abi_ver() {
 		die "Unable to extract ABI version for this grammar"
 }
 
+# @FUNCTION: _tree-sitter-grammar_python_phase
+# @INTERNAL
+# @DESCRIPTION:
+# Run a distutils-r1 phase in TS_PYTHON_DIR, defaulting to S.
 _tree-sitter-grammar_python_phase() {
 	local phase=${1}
 	local dir=${TS_PYTHON_DIR:-${S}}
