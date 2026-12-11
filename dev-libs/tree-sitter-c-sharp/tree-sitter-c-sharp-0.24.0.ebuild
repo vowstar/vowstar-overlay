@@ -3,6 +3,7 @@
 
 EAPI=8
 
+PYTHON_COMPAT=( python3_{12..15} )
 TS_BINDINGS=( python )
 
 inherit tree-sitter-grammar
