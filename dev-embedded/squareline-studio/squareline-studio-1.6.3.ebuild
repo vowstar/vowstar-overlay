@@ -12,7 +12,7 @@ HOMEPAGE="https://squareline.io"
 SRC_URI="
 	https://static.squareline.io/downloads/SquareLine_Studio_Linux_v${MY_PV}.zip -> ${P}.zip
 "
-S="${WORKDIR}"
+S="${WORKDIR}/SquareLine_Studio_Linux_v${MY_PV}"
 
 LICENSE="all-rights-reserved"
 SLOT="0/${PV}"
