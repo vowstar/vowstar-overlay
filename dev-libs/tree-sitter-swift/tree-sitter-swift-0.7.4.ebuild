@@ -4,6 +4,7 @@
 EAPI=8
 
 TS_PV="0.7.4-with-generated-files"
+PYTHON_COMPAT=( python3_{12..15} )
 TS_BINDINGS=( python )
 
 inherit tree-sitter-grammar
