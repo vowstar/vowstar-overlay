@@ -35,16 +35,6 @@ BDEPEND="
 	virtual/pkgconfig
 "
 
-PATCHES=(
-	"${FILESDIR}/${P}-agent.patch"
-	"${FILESDIR}/${P}-shell.patch"
-	"${FILESDIR}/${P}-llm.patch"
-	"${FILESDIR}/${P}-tui.patch"
-	"${FILESDIR}/${P}-groups.patch"
-	"${FILESDIR}/${P}-tools.patch"
-	"${FILESDIR}/${P}-manual.patch"
-)
-
 src_configure() {
 	local mycmakeargs=(
 		-DQSOC_PREFER_SYSTEM_LIBS=ON
