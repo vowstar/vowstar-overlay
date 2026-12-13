@@ -1,6 +1,8 @@
 --- a/src/cli/qsocagentclient.cpp
 +++ b/src/cli/qsocagentclient.cpp
-@@ -414,0 +415,7 @@
+@@ -263,0 +264 @@
++            commandNames.append("/details");
+@@ -414,0 +416,7 @@
 +                statusBarWidget.resetProgress();
 +                if (event.kind == QSocAgentRuntimeEvent::Kind::ContentChunk)
 +                    statusBarWidget.setStatus(QStringLiteral("Responding"));
@@ -8,17 +10,36 @@
 +                    statusBarWidget.setStatus(QStringLiteral("Reasoning"));
 +                compositor.render();
 +                break;
-@@ -422 +429 @@
+@@ -422 +430 @@
 -                statusBarWidget.toolCalled(event.secondary, event.text.left(60));
 +                statusBarWidget.toolCalled(event.secondary, renderer.pendingToolDetail(event.callId));
-@@ -444,0 +452 @@
+@@ -444,0 +453 @@
 +                statusBarWidget.resetProgress();
-@@ -449,5 +456,0 @@
+@@ -449,5 +457,0 @@
 -            case QSocAgentRuntimeEvent::Kind::Stuck:
 -                statusBarWidget.setStatus(
 -                    QString("Working [%1s no progress]").arg(event.elapsedSeconds));
 -                compositor.invalidate();
 -                break;
+@@ -743,0 +748,11 @@
++        if (!leadingSpace
++            && (trimmed == "/details" || trimmed == "/details on" || trimmed == "/details off")) {
++            hideCompletion();
++            if (trimmed == "/details")
++                compositor.contentView().toggleToolDetails();
++            else
++                compositor.contentView().setToolDetailsVisible(trimmed == "/details on");
++            compositor.invalidate();
++            compositor.render();
++            return;
++        }
+@@ -805,2 +820,4 @@
+-        statusBarWidget.setStatus(running ? "Queued" : "Reasoning");
+-        statusBarWidget.startTimers();
++        if (!running) {
++            statusBarWidget.setStatus(QStringLiteral("Reasoning"));
++            statusBarWidget.startTimers();
++        }
 --- a/src/cli/qsocsessionreplay.cpp
 +++ b/src/cli/qsocsessionreplay.cpp
 @@ -189 +189,9 @@
@@ -84,7 +105,12 @@
 +        apply(events.at(end - 1));
 +        i = end - 1;
 +    }
-@@ -330,0 +367,7 @@
+@@ -327 +363,3 @@
+-    compositor.beginToolUse(event.secondary, toolDetail(arguments), event.callId);
++    const auto detail = event.secondary == "bash_manage" ? jsonString(arguments, "action")
++                                                         : toolDetail(arguments);
++    compositor.beginToolUse(event.secondary, detail, event.callId);
+@@ -330,0 +369,7 @@
 +QString QSocTranscriptRenderer::pendingToolDetail(const QString &callId) const
 +{
 +    const auto args = pendingArgs.constFind(callId);
@@ -92,11 +118,11 @@
 +                                      : toolDetail(args.value()).section(QLatin1Char('\n'), 0, 0);
 +}
 +
-@@ -336 +379,2 @@
+@@ -336 +381,2 @@
 -    updateTodos(name, event.text);
 +    if (status == QTuiToolBlock::Status::Success)
 +        updateTodos(name, event.text);
-@@ -372 +416,3 @@
+@@ -372 +418,3 @@
 -        compositor.contentView().appendBlock(std::make_unique<QTuiTodoBlock>(items));
 +        auto snapshot = std::make_unique<QTuiTodoBlock>(items);
 +        snapshot->setFolded(true);

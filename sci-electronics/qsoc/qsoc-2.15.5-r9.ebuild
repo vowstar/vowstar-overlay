@@ -40,6 +40,7 @@ PATCHES=(
 	"${FILESDIR}/${P}-llm.patch"
 	"${FILESDIR}/${P}-tui.patch"
 	"${FILESDIR}/${P}-groups.patch"
+	"${FILESDIR}/${P}-tools.patch"
 	"${FILESDIR}/${P}-manual.patch"
 )
 

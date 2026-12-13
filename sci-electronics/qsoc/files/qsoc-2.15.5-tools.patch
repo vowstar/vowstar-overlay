@@ -1,0 +1,340 @@
+--- a/src/tui/qtuistatusbar.cpp
++++ b/src/tui/qtuistatusbar.cpp
+@@ -7,0 +8,17 @@
++#include <QRegularExpression>
++
++namespace {
++
++QString commandPreview(QString command)
++{
++    static const QRegularExpression changeDir(
++        QStringLiteral(R"re(^cd (?:-- )?(?:'[^']+'|"[^"]+"|[^ '";&|]+) *&& *)re"));
++    static const QRegularExpression timed(
++        QStringLiteral(R"re(^(?:(?:ba)?sh [^ '";&|]+\.sh )?timeout \d+(?:\.\d+)?[smhd]? )re"));
++    command.remove(changeDir);
++    command.remove(timed);
++    return command;
++}
++
++} // namespace
++
+@@ -115 +132 @@
+-            = QString("%1/%2")
++            = QString("Σ ↑%1 ↓%2")
+@@ -125,2 +142,4 @@
+-    if (stepSeconds >= 120) {
+-        warning = " [Slow!]";
++    if (stepSeconds >= 60 && toolTimer.isValid()) {
++        warning = QStringLiteral("[%1s without output] ").arg(stepSeconds);
++    } else if (stepSeconds >= 120) {
++        warning = QStringLiteral("[Slow! %1s quiet] ").arg(stepSeconds);
+@@ -128 +147 @@
+-        warning = " [Slow]";
++        warning = QStringLiteral("[Slow %1s quiet] ").arg(stepSeconds);
+@@ -131,4 +149,0 @@
+-    /* Surface a short detail (e.g. the file path for read_file or the
+-     * shell command for bash) so a 60s tool call does not look like a
+-     * frozen "Working" line. Cap detail length so the right-side meta
+-     * (tokens, time, tools, model) still has room to render. */
+@@ -136,8 +151,5 @@
+-    if (!lastToolDetail.isEmpty()) {
+-        const int detailCap = 40;
+-        QString   trimmed   = lastToolDetail.simplified();
+-        if (trimmed.size() > detailCap) {
+-            trimmed = trimmed.left(detailCap - 1) + QStringLiteral("…");
+-        }
+-        status += QStringLiteral(" ") + trimmed;
+-    }
++    if (toolTimer.isValid())
++        status += QStringLiteral(" ") + QTuiText::formatDuration(toolTimer.elapsed() / 1000);
++    if (!toolPreview.isEmpty())
++        status += QStringLiteral(" ") + toolPreview;
++    status.prepend(warning);
+@@ -171 +182,0 @@
+-    line += warning;
+@@ -193,0 +205,2 @@
++    toolPreview.clear();
++    toolTimer.invalidate();
+@@ -257 +270,6 @@
+-    currentStatus  = toolName;
++    toolPreview    = detail.simplified();
++    if (toolName == QStringLiteral("bash"))
++        toolPreview = commandPreview(toolPreview);
++    toolPreview   = QTuiText::truncate(toolPreview, 40);
++    currentStatus = toolName;
++    toolTimer.start();
+@@ -308,0 +327,4 @@
++    if (running) {
++        resetProgress();
++        return;
++    }
+@@ -319,0 +342 @@
++    toolTimer.invalidate();
+--- a/src/tui/qtuistatusbar.h
++++ b/src/tui/qtuistatusbar.h
+@@ -107,0 +108 @@
++    QString       toolPreview;
+@@ -116,0 +118 @@
++    QElapsedTimer toolTimer;
+--- a/src/tui/qtuitodolist.cpp
++++ b/src/tui/qtuitodolist.cpp
+@@ -6,0 +7 @@
++#include <utility>
+@@ -10,2 +11,6 @@
+-    if (visible && !planRows_.isEmpty())
+-        return 2;
++    if (visible && !planRows_.isEmpty()) {
++        const bool complete = std::all_of(planRows_.cbegin(), planRows_.cend(), [](const auto &row) {
++            return row.status == QSocTask::Status::Completed;
++        });
++        return complete ? 1 : 2;
++    }
+@@ -21,3 +26,5 @@
+-        int     total = 0, done = 0;
+-        QString current, problem;
+-        for (const auto &row : planRows_) {
++        int         total = 0, done = 0;
++        QString     problem;
++        QStringList pending;
++        QString     active, pendingTitle;
++        for (const auto &row : std::as_const(planRows_)) {
+@@ -31,2 +38,8 @@
+-            if (current.isEmpty() && row.status == QSocTask::Status::Running)
+-                current = row.label + QStringLiteral(" | ") + row.summary;
++            else if (row.status == QSocTask::Status::Running && active.isEmpty())
++                active = QStringLiteral("In progress #%1 | %2").arg(row.id, row.label);
++            else if (row.status == QSocTask::Status::Pending) {
++                pending.append(QStringLiteral("#") + row.id);
++                pendingTitle = row.label;
++                if (row.summary.startsWith(QStringLiteral("Waiting for ")))
++                    pendingTitle.prepend(row.summary + QStringLiteral(" | "));
++            }
+@@ -34,3 +47,3 @@
+-        const QString summary = total
+-                                    ? QStringLiteral("Plan: %1/%2 items done").arg(done).arg(total)
+-                                    : QStringLiteral("Plan needs attention");
++        QString summary = total ? QStringLiteral("Plan: %1/%2 items done").arg(done).arg(total)
++                                : QStringLiteral("Plan needs attention");
++        summary += QStringLiteral(" | Ctrl+B tasks");
+@@ -45,8 +58,10 @@
+-        const QString detail
+-            = !problem.isEmpty() ? problem
+-              : current.isEmpty()
+-                  ? (done == total
+-                         ? QStringLiteral("All listed items done | Ctrl+B details")
+-                         : QStringLiteral(
+-                               "Ctrl+B tasks | Ready and waiting items remain in the plan"))
+-                  : current;
++        if (done == total && problem.isEmpty())
++            return;
++
++        QString detail = problem;
++        if (detail.isEmpty())
++            detail = active;
++        if (detail.isEmpty() && !pending.isEmpty())
++            detail = pending.size() == 1
++                         ? QStringLiteral("Pending %1 | %2").arg(pending.first(), pendingTitle)
++                         : QStringLiteral("Pending %1 | ").arg(pending.size()) + pending.join(", ");
+@@ -58 +73 @@
+-            true,
++            false,
+--- a/src/tui/qtuitoolblock.cpp
++++ b/src/tui/qtuitoolblock.cpp
+@@ -8,0 +9 @@
++#include <QRegularExpression>
+@@ -50 +51,2 @@
+-    QString carry = body.isEmpty() || bodyEndsLine ? QString() : body.takeLast();
++    const bool wasShort = body.size() <= 12;
++    QString    carry    = body.isEmpty() || bodyEndsLine ? QString() : body.takeLast();
+@@ -59,0 +62,2 @@
++    if (wasShort && !finished && !groupOpen_ && toolName == "bash" && body.size() > 12)
++        setFolded(true);
+@@ -70,0 +75,82 @@
++QString QTuiToolBlock::shellIssue() const
++{
++    if (toolName != QStringLiteral("bash")
++        || (status != Status::Failure && status != Status::Success))
++        return {};
++    static const QRegularExpression exception(
++        QStringLiteral(R"(^\s*(?:[a-zA-Z_]\w*\.)*(?:[A-Z]\w*)?(?:Error|Exception)(?::|$))"));
++    QString diagnostic;
++    int     frames = 0;
++    for (auto it = body.crbegin(); it != body.crend(); ++it) {
++        const auto text = QStringView(*it).trimmed();
++        if (text.contains(u"Segmentation fault") || text.startsWith(u"Fatal Python error:")
++            || text.contains(u"detected a memory leak") || text.contains(u"(core dumped)"))
++            return text.left(240).toString();
++        if (text.startsWith(u"Binary file \"") && text.contains(u", at ") && text.contains(u"[0x"))
++            ++frames;
++        if (exception.match(*it).hasMatch())
++            return text.left(240).toString();
++        if (diagnostic.isEmpty()
++            && (text.startsWith(u"Traceback (most recent call last):")
++                || text.startsWith(u"error:", Qt::CaseInsensitive) || text.startsWith(u"FAILED")
++                || text.startsWith(u"FAIL:") || text.startsWith(u"fatal:", Qt::CaseInsensitive)))
++            diagnostic = text.left(240).toString();
++    }
++    if (frames >= 2 && diagnostic.isEmpty())
++        return QStringLiteral("Native stack trace in output");
++    return diagnostic;
++}
++
++QTuiToolBlock::Activity QTuiToolBlock::classifyActivity() const
++{
++    if (status != Status::Success || !summary.isEmpty() || !issue_.isEmpty())
++        return Activity::Other;
++    if (toolName == QStringLiteral("bash"))
++        return Activity::Shell;
++    if (toolName == QStringLiteral("bash_manage"))
++        return detail == QStringLiteral("status") || detail == QStringLiteral("output")
++                   ? Activity::Read
++                   : Activity::Other;
++    static const QStringList reads{
++        QStringLiteral("read_file"),
++        QStringLiteral("list_files"),
++        QStringLiteral("tool_output_read"),
++        QStringLiteral("read_document"),
++        QStringLiteral("read_waveform"),
++        QStringLiteral("web_fetch"),
++        QStringLiteral("memory_read"),
++        QStringLiteral("path_context"),
++        QStringLiteral("project_list"),
++        QStringLiteral("project_show"),
++        QStringLiteral("bus_list"),
++        QStringLiteral("bus_show"),
++        QStringLiteral("module_list"),
++        QStringLiteral("module_show")};
++    static const QStringList searches{
++        QStringLiteral("grep"),
++        QStringLiteral("web_search"),
++        QStringLiteral("query_docs"),
++        QStringLiteral("skill_find")};
++    if (reads.contains(toolName))
++        return Activity::Read;
++    return searches.contains(toolName) ? Activity::Search : Activity::Other;
++}
++
++bool QTuiToolBlock::canPreview() const
++{
++    return (activity_ != Activity::Other && body.size() > 8)
++           || (!finished && toolName == "bash" && body.size() > 12);
++}
++
++bool QTuiToolBlock::compactTodo() const
++{
++    if (status != Status::Success || !summary.isEmpty() || body.size() != 1)
++        return false;
++    return (toolName == QStringLiteral("todo_add")
++            && body.first().startsWith(QStringLiteral("Added todo #")))
++           || (toolName == QStringLiteral("todo_update")
++               && body.first().startsWith(QStringLiteral("Updated todo #")))
++           || (toolName == QStringLiteral("todo_delete")
++               && body.first().startsWith(QStringLiteral("Deleted todo #")));
++}
++
+@@ -75,0 +162,3 @@
++    issue_         = shellIssue();
++    activity_      = classifyActivity();
++    setDetailsVisible(groupOpen_);
+@@ -78,0 +168,14 @@
++bool QTuiToolBlock::hasSuccessHeader() const
++{
++    return activity_ == Activity::Shell && body.size() >= 2 && body.at(0) == "status: ok"
++           && body.at(1) == "exit_code: 0";
++}
++
++void QTuiToolBlock::setDetailsVisible(bool visible)
++{
++    setFolded(
++        !visible
++        && (hasSuccessHeader() || canPreview() || compactTodo()
++            || (!issue_.isEmpty() && body.size() > 2)));
++}
++
+@@ -87,0 +191,14 @@
++    const bool showList = !folded && status == Status::Success
++                          && toolName == QStringLiteral("todo_list") && summary.isEmpty()
++                          && !body.isEmpty();
++    if (showList || (folded && compactTodo())) {
++        rows.append(
++            QList<QTuiStyledRun>{
++                cyanDimRun(folded ? QStringLiteral("▸ ") : QStringLiteral("▾ ")),
++                colored(QStringLiteral("✓ "), QTuiFgColor::Green, true),
++                colored(body.first(), QTuiFgColor::Default)});
++        for (qsizetype i = 1; i < body.size(); ++i)
++            rows.append(QList<QTuiStyledRun>{colored(body.at(i), QTuiFgColor::Default)});
++        return;
++    }
++
+@@ -102,2 +219,20 @@
+-    /* Folded form keeps just the header plus a one-line summary. */
+-    if (folded) {
++    qsizetype firstLine = 0;
++    if (folded && !issue_.isEmpty()) {
++        firstLine = body.size();
++        rows.append(
++            QList<QTuiStyledRun>{
++                cyanDimRun(QStringLiteral("▸ ")),
++                colored(
++                    issue_,
++                    status == Status::Failure ? QTuiFgColor::Red : QTuiFgColor::Yellow,
++                    true)});
++    } else if (folded && canPreview()) {
++        firstLine = body.size() - 3;
++        rows.append(
++            QList<QTuiStyledRun>{
++                cyanDimRun(QStringLiteral("│ ")),
++                dimRun(
++                    QStringLiteral("▸ %1 earlier lines · double-click to expand").arg(firstLine))});
++    } else if (folded && hasSuccessHeader()) {
++        firstLine = 2;
++    } else if (folded) {
+@@ -116 +251 @@
+-    for (const QString &line : body) {
++    for (qsizetype i = firstLine; i < body.size(); ++i) {
+@@ -120 +255 @@
+-        text.text = line;
++        text.text = body.at(i);
+@@ -133 +268,5 @@
+-            footer.append(colored(QStringLiteral("✓ "), QTuiFgColor::Green, /*bold=*/true));
++            if (!issue_.isEmpty())
++                footer.append(
++                    colored(QStringLiteral("! Check output · "), QTuiFgColor::Yellow, true));
++            else
++                footer.append(colored(QStringLiteral("✓ "), QTuiFgColor::Green, true));
+@@ -167,0 +307,4 @@
++        } else if (!issue_.isEmpty()) {
++            summaryRun.text = QStringLiteral("shell exited successfully");
++        } else if (toolName == "bash_manage" && (detail == "kill" || detail == "terminate")) {
++            summaryRun.text = QStringLiteral("stop request handled");
+@@ -172,0 +316,2 @@
++        if (folded && !issue_.isEmpty())
++            summaryRun.text += QStringLiteral(" · double-click for full output");
+--- a/src/tui/qtuitoolblock.h
++++ b/src/tui/qtuitoolblock.h
+@@ -17,3 +17,3 @@
+- *          inline with the conversation. The block is foldable: a
+- *          collapsed tool call shows just the header summary, while
+- *          the expanded view shows the body output line by line.
++ *          inline with the conversation. The block is foldable.
++ *          Long, successful shell commands and file queries show a
++ *          tail preview. Expanding restores every output line.
+@@ -55,0 +56,8 @@
++    enum class Activity { Other, Shell, Read, Search };
++    Activity activity() const { return activity_; }
++    Status   resultStatus() const { return status; }
++    QString  issueSummary() const { return issue_; }
++    void     setDetailsVisible(bool visible);
++    bool     groupOpen() const { return groupOpen_; }
++    void     setGroupOpen(bool open) { groupOpen_ = open; }
++
+@@ -71,0 +80,9 @@
++    Activity activity_  = Activity::Other;
++    bool     groupOpen_ = false;
++    QString  issue_;
++    QString  shellIssue() const;
++    Activity classifyActivity() const;
++    bool     canPreview() const;
++    bool     hasSuccessHeader() const;
++    bool     compactTodo() const;
++
