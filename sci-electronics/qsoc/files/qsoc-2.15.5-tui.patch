@@ -1,0 +1,109 @@
+--- a/src/cli/qsocagentclient.cpp
++++ b/src/cli/qsocagentclient.cpp
+@@ -414,0 +415,7 @@
++                statusBarWidget.resetProgress();
++                if (event.kind == QSocAgentRuntimeEvent::Kind::ContentChunk)
++                    statusBarWidget.setStatus(QStringLiteral("Responding"));
++                else if (event.kind != QSocAgentRuntimeEvent::Kind::ToolOutput)
++                    statusBarWidget.setStatus(QStringLiteral("Reasoning"));
++                compositor.render();
++                break;
+@@ -422 +429 @@
+-                statusBarWidget.toolCalled(event.secondary, event.text.left(60));
++                statusBarWidget.toolCalled(event.secondary, renderer.pendingToolDetail(event.callId));
+@@ -444,0 +452 @@
++                statusBarWidget.resetProgress();
+@@ -449,5 +456,0 @@
+-            case QSocAgentRuntimeEvent::Kind::Stuck:
+-                statusBarWidget.setStatus(
+-                    QString("Working [%1s no progress]").arg(event.elapsedSeconds));
+-                compositor.invalidate();
+-                break;
+--- a/src/cli/qsocsessionreplay.cpp
++++ b/src/cli/qsocsessionreplay.cpp
+@@ -189 +189,9 @@
+-        push(Kind::TaskNotification, fields ? QSocTaskNotificationText::summaryLine(*fields) : text);
++        auto      &notice = push(
++            Kind::TaskNotification, fields ? QSocTaskNotificationText::summaryLine(*fields) : text);
++        const auto origin = message.find("_qsoc_origin");
++        notice.flag
++            = origin != message.end() && stringValue(*origin, "kind") == "task_notification"
++              && text
++                     == QStringLiteral(
++                         "[System: No progress detected. Please briefly report: "
++                         "1) What are you doing? 2) Any issues? 3) Estimated time remaining?]");
+--- a/src/cli/qsoctranscriptrenderer.cpp
++++ b/src/cli/qsoctranscriptrenderer.cpp
+@@ -206,0 +207,14 @@
++qsizetype statusCheckEnd(const QList<QSocAgentRuntimeEvent> &events, qsizetype pos)
++{
++    while (pos + 1 < events.size()) {
++        const auto &notice = events.at(pos);
++        const auto &reply  = events.at(pos + 1);
++        if (notice.kind != Kind::TaskNotification || !notice.flag
++            || reply.kind != Kind::ContentChunk || reply.text.size() > 120
++            || reply.text.contains(QLatin1Char('\n')))
++            break;
++        pos += 2;
++    }
++    return pos;
++}
++
+@@ -313,6 +327,28 @@
+-    streamedContent = false;
+-    answerOpen      = false;
+-    replaying       = true;
+-    todoPaneKnown   = false;
+-    for (const auto &event : QSocSessionReplay::events(messages))
+-        apply(event);
++    streamedContent   = false;
++    answerOpen        = false;
++    replaying         = true;
++    todoPaneKnown     = false;
++    const auto events = QSocSessionReplay::events(messages);
++    for (qsizetype i = 0; i < events.size(); ++i) {
++        const auto end = statusCheckEnd(events, i);
++        if (end - i < 8) {
++            apply(events.at(i));
++            continue;
++        }
++
++        apply(events.at(i));
++        apply(events.at(i + 1));
++        closeAnswer();
++        QStringList checks;
++        for (qsizetype j = i + 2; j < end - 2; ++j)
++            checks.append(QSocTerminalText::plain(events.at(j).text));
++        compositor.printContent(
++            QStringLiteral("%1 automatic status checks\n").arg(checks.size() / 2),
++            QTuiScrollView::Dim);
++        auto block = std::make_unique<QTuiAssistantTextBlock>(checks.join(QStringLiteral("\n\n")));
++        block->setFolded(true);
++        compositor.contentView().appendBlock(std::move(block));
++        apply(events.at(end - 2));
++        apply(events.at(end - 1));
++        i = end - 1;
++    }
+@@ -330,0 +367,7 @@
++QString QSocTranscriptRenderer::pendingToolDetail(const QString &callId) const
++{
++    const auto args = pendingArgs.constFind(callId);
++    return args == pendingArgs.cend() ? QString()
++                                      : toolDetail(args.value()).section(QLatin1Char('\n'), 0, 0);
++}
++
+@@ -336 +379,2 @@
+-    updateTodos(name, event.text);
++    if (status == QTuiToolBlock::Status::Success)
++        updateTodos(name, event.text);
+@@ -372 +416,3 @@
+-        compositor.contentView().appendBlock(std::make_unique<QTuiTodoBlock>(items));
++        auto snapshot = std::make_unique<QTuiTodoBlock>(items);
++        snapshot->setFolded(true);
++        compositor.contentView().appendBlock(std::move(snapshot));
+--- a/src/cli/qsoctranscriptrenderer.h
++++ b/src/cli/qsoctranscriptrenderer.h
+@@ -33 +33,2 @@
+-    void apply(const QSocAgentRuntimeEvent &event);
++    void    apply(const QSocAgentRuntimeEvent &event);
++    QString pendingToolDetail(const QString &callId) const;

@@ -18,6 +18,8 @@ RESTRICT="test"
 RDEPEND="
 	dev-cpp/yaml-cpp:=
 	dev-libs/libfmt:=
+	dev-libs/openssl:=
+	>=net-libs/libssh2-1.11:=
 	>=dev-qt/qtbase-6.5:6[gui,network,widgets]
 	>=dev-qt/qtdeclarative-6.5:6
 	>=dev-qt/qtsvg-6.5:6
@@ -33,8 +35,18 @@ BDEPEND="
 	virtual/pkgconfig
 "
 
+PATCHES=(
+	"${FILESDIR}/${P}-agent.patch"
+	"${FILESDIR}/${P}-llm.patch"
+	"${FILESDIR}/${P}-tui.patch"
+	"${FILESDIR}/${P}-groups.patch"
+	"${FILESDIR}/${P}-manual.patch"
+)
+
 src_configure() {
 	local mycmakeargs=(
+		-DQSOC_PREFER_SYSTEM_LIBS=ON
+		-DQSOC_USE_BUNDLED_Z3=ON
 		-DFETCHCONTENT_FULLY_DISCONNECTED=ON
 		-DBUILD_SHARED_LIBS=OFF
 		-DANTLR_BUILD_SHARED=OFF

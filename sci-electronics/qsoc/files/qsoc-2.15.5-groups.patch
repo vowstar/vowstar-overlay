@@ -1,0 +1,413 @@
+--- a/src/tui/qtuiscrollview.cpp
++++ b/src/tui/qtuiscrollview.cpp
+@@ -7,0 +8 @@
++#include "tui/qtuitoolblock.h"
+@@ -9,0 +11 @@
++#include <numeric>
+@@ -317,0 +320 @@
++        display_.clear();
+@@ -329,0 +333 @@
++        display_.clear();
+@@ -372,0 +377 @@
++        display_.clear();
+@@ -401,0 +407,55 @@
++QString QTuiScrollView::ToolGroup::label() const
++{
++    QString text
++        = (open ? QStringLiteral("▾ %1 tool calls") : QStringLiteral("▸ %1 tool calls")).arg(count);
++    if (shell)
++        text += QStringLiteral(" · %1 bash").arg(shell);
++    if (reads)
++        text += reads == 1 ? QStringLiteral(" · 1 read") : QStringLiteral(" · %1 reads").arg(reads);
++    const int searches = count - shell - reads;
++    if (searches)
++        text += searches == 1 ? QStringLiteral(" · 1 search")
++                              : QStringLiteral(" · %1 searches").arg(searches);
++    return text
++           + (open ? QStringLiteral(" · double-click to collapse")
++                   : QStringLiteral(" · double-click to expand"));
++}
++
++QTuiScrollView::ToolGroup QTuiScrollView::toolGroupAt(int index) const
++{
++    ToolGroup group;
++    for (int i = index; i < static_cast<int>(blocks.size()); ++i) {
++        const auto *tool = dynamic_cast<const QTuiToolBlock *>(blocks[i].get());
++        if (!tool || tool->activity() == QTuiToolBlock::Activity::Other)
++            break;
++        group.count = i - index + 1;
++        group.shell += tool->activity() == QTuiToolBlock::Activity::Shell;
++        group.reads += tool->activity() == QTuiToolBlock::Activity::Read;
++        group.open = group.open || tool->groupOpen();
++    }
++    return group;
++}
++
++int QTuiScrollView::layoutBlocks(int width)
++{
++    display_.assign(blocks.size(), {});
++    int total = 0;
++    for (int index = 0; index < static_cast<int>(blocks.size());) {
++        const auto group = toolGroupAt(index);
++        if (group.count > 1) {
++            display_[index].group = group;
++            ++display_[index].rows;
++            ++total;
++        }
++        if (group.count == 1 || group.open) {
++            for (int i = index; i < index + group.count; ++i) {
++                blocks[i]->layout(width);
++                display_[i].rows += blocks[i]->rowCount();
++                total += blocks[i]->rowCount();
++            }
++        }
++        index += group.count;
++    }
++    return total;
++}
++
+@@ -409,7 +469 @@
+-    /* Layout every block at the current width so per-block row counts
+-     * stack into a single virtual row coordinate space. */
+-    int totalVisible = 0;
+-    for (const auto &block : blocks) {
+-        block->layout(contentWidth);
+-        totalVisible += block->rowCount();
+-    }
++    int totalVisible = layoutBlocks(contentWidth);
+@@ -433 +487,10 @@
+-    if (hasRendered_ && scrollOffset > 0 && lastRenderWidth_ == contentWidth
++    if (anchorRow_ >= 0 && focusedBlockIdx_ >= 0
++        && focusedBlockIdx_ < static_cast<int>(blocks.size())) {
++        const int top = std::accumulate(
++            display_.begin(),
++            display_.begin() + focusedBlockIdx_,
++            0,
++            [](int sum, const DisplayBlock &item) { return sum + item.rows; });
++        scrollOffset = totalVisible - top - height + anchorRow_;
++    } else if (
++        hasRendered_ && scrollOffset > 0 && lastRenderWidth_ == contentWidth
+@@ -436,0 +500 @@
++    anchorRow_       = -1;
+@@ -458,2 +522,2 @@
+-        const int rows = block->rowCount();
+-        if (globalRow + rows <= viewTop) {
++        const int rows = display_[blockIdx].rows;
++        if (!rows || globalRow + rows <= viewTop) {
+@@ -482 +546,3 @@
+-        const bool focused = (blockIdx == focusedBlockIdx_);
++        const bool  focused = (blockIdx == focusedBlockIdx_);
++        const auto &group   = display_[blockIdx].group;
++        const bool  header  = group.count > 1;
+@@ -494 +560,12 @@
+-            block->paintRow(screen, screenY, rowInBlock, /*xOffset=*/0, contentWidth, focused, false);
++            if (header && rowInBlock == 0)
++                screen.putString(
++                    0,
++                    screenY,
++                    group.label().left(contentWidth),
++                    false,
++                    true,
++                    false,
++                    QTuiFgColor::Cyan);
++            else
++                block->paintRow(
++                    screen, screenY, rowInBlock - int(header), 0, contentWidth, focused, false);
+@@ -612 +689 @@
+-QString QTuiScrollView::copyFocusedAsMarkdown() const
++QTuiScrollView::ToolGroup QTuiScrollView::focusedGroup() const
+@@ -614 +691 @@
+-    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(blocks.size())) {
++    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(display_.size()))
+@@ -616,2 +693 @@
+-    }
+-    return blocks[focusedBlockIdx_]->toMarkdown();
++    return display_[focusedBlockIdx_].group;
+@@ -620 +696 @@
+-QString QTuiScrollView::copyFocusedAsPlainText() const
++QString QTuiScrollView::copyFocused(bool markdown) const
+@@ -622 +698 @@
+-    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(blocks.size())) {
++    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(blocks.size()))
+@@ -623,0 +700,6 @@
++    const auto group = focusedGroup();
++    const int  count = group.open ? 1 : group.count;
++    QString    result;
++    for (int i = 0; i < count; ++i) {
++        const auto &block = blocks[focusedBlockIdx_ + i];
++        result += markdown ? block->toMarkdown() : block->toPlainText();
+@@ -625 +707,11 @@
+-    return blocks[focusedBlockIdx_]->toPlainText();
++    return result;
++}
++
++QString QTuiScrollView::copyFocusedAsMarkdown() const
++{
++    return copyFocused(true);
++}
++
++QString QTuiScrollView::copyFocusedAsPlainText() const
++{
++    return copyFocused(false);
+@@ -636,0 +729,12 @@
++    const auto group = focusedGroup();
++    if (group.count > 1) {
++        for (int i = 0; i < group.count; ++i)
++            static_cast<QTuiToolBlock *>(blocks[focusedBlockIdx_ + i].get())
++                ->setGroupOpen(!group.open && i == 0);
++        block->setFolded(false);
++        const auto row = std::find(rowToBlock_.begin(), rowToBlock_.end(), focusedBlockIdx_);
++        anchorRow_     = row == rowToBlock_.end() ? 0 : static_cast<int>(row - rowToBlock_.begin());
++        if (!group.open)
++            anchorRow_ = qMin(anchorRow_, lastRenderHeight_ / 3);
++        return;
++    }
+@@ -810 +914 @@
+-        blocks[blockIndex]->layout(lastRenderWidth_);
++        layoutBlocks(lastRenderWidth_);
+@@ -816 +920,2 @@
+-        total += blocks[index]->rowCount();
++        total += index < static_cast<int>(display_.size()) ? display_[index].rows
++                                                           : blocks[index]->rowCount();
+@@ -831,0 +937,2 @@
++    display_.clear();
++    anchorRow_ = -1;
+--- a/src/tui/qtuiscrollview.h
++++ b/src/tui/qtuiscrollview.h
+@@ -160,0 +161,20 @@
++    struct ToolGroup
++    {
++        int     count = 1;
++        int     shell = 0;
++        int     reads = 0;
++        bool    open  = false;
++        QString label() const;
++    };
++    ToolGroup toolGroupAt(int index) const;
++    QString   copyFocused(bool markdown) const;
++    int       layoutBlocks(int width);
++    struct DisplayBlock
++    {
++        int       rows = 0;
++        ToolGroup group;
++    };
++    std::vector<DisplayBlock> display_;
++    ToolGroup                 focusedGroup() const;
++    int                       anchorRow_ = -1;
++
+--- a/src/tui/qtuistatusbar.cpp
++++ b/src/tui/qtuistatusbar.cpp
+@@ -115 +115 @@
+-            = QString("%1/%2")
++            = QString("Σ ↑%1 ↓%2")
+@@ -125,2 +125,4 @@
+-    if (stepSeconds >= 120) {
+-        warning = " [Slow!]";
++    if (stepSeconds >= 60 && !lastToolDetail.isEmpty()) {
++        warning = QStringLiteral("[%1s without output] ").arg(stepSeconds);
++    } else if (stepSeconds >= 120) {
++        warning = QStringLiteral("[Slow! %1s quiet] ").arg(stepSeconds);
+@@ -128 +130 @@
+-        warning = " [Slow]";
++        warning = QStringLiteral("[Slow %1s quiet] ").arg(stepSeconds);
+@@ -143,0 +146 @@
++    status.prepend(warning);
+@@ -171 +173,0 @@
+-    line += warning;
+@@ -308,0 +311,4 @@
++    if (running) {
++        resetProgress();
++        return;
++    }
+--- a/src/tui/qtuitodolist.cpp
++++ b/src/tui/qtuitodolist.cpp
+@@ -5,0 +6,2 @@
++#include <QSet>
++
+@@ -6,0 +9,26 @@
++#include <utility>
++
++namespace {
++
++const QSocTask::Row *nextPending(const QList<QSocTask::Row> &rows)
++{
++    QSet<QString> completed;
++    for (const auto &row : rows)
++        if (row.status == QSocTask::Status::Completed)
++            completed.insert(row.id);
++
++    const QSocTask::Row *waiting = nullptr;
++    for (const auto &row : rows) {
++        if (row.status != QSocTask::Status::Pending)
++            continue;
++        if (std::all_of(row.dependsOn.cbegin(), row.dependsOn.cend(), [&](const QString &id) {
++                return completed.contains(id);
++            }))
++            return &row;
++        if (!waiting)
++            waiting = &row;
++    }
++    return waiting;
++}
++
++} // namespace
+@@ -10,2 +38,6 @@
+-    if (visible && !planRows_.isEmpty())
+-        return 2;
++    if (visible && !planRows_.isEmpty()) {
++        const bool complete = std::all_of(planRows_.cbegin(), planRows_.cend(), [](const auto &row) {
++            return row.status == QSocTask::Status::Completed;
++        });
++        return complete ? 1 : 2;
++    }
+@@ -21,3 +53,4 @@
+-        int     total = 0, done = 0;
+-        QString current, problem;
+-        for (const auto &row : planRows_) {
++        int                  total = 0, done = 0;
++        QString              problem;
++        const QSocTask::Row *current = nullptr;
++        for (const auto &row : std::as_const(planRows_)) {
+@@ -31,2 +64,2 @@
+-            if (current.isEmpty() && row.status == QSocTask::Status::Running)
+-                current = row.label + QStringLiteral(" | ") + row.summary;
++            if (!current && row.status == QSocTask::Status::Running)
++                current = &row;
+@@ -34,3 +67,3 @@
+-        const QString summary = total
+-                                    ? QStringLiteral("Plan: %1/%2 items done").arg(done).arg(total)
+-                                    : QStringLiteral("Plan needs attention");
++        QString summary = total ? QStringLiteral("Plan: %1/%2 items done").arg(done).arg(total)
++                                : QStringLiteral("Plan needs attention");
++        summary += QStringLiteral(" | Ctrl+B tasks");
+@@ -45,8 +78,9 @@
+-        const QString detail
+-            = !problem.isEmpty() ? problem
+-              : current.isEmpty()
+-                  ? (done == total
+-                         ? QStringLiteral("All listed items done | Ctrl+B details")
+-                         : QStringLiteral(
+-                               "Ctrl+B tasks | Ready and waiting items remain in the plan"))
+-                  : current;
++        if (done == total && problem.isEmpty())
++            return;
++
++        if (!current && problem.isEmpty())
++            current = nextPending(planRows_);
++        QString detail = problem;
++        if (problem.isEmpty() && current)
++            detail
++                = QStringLiteral("%1 #%2 | %3").arg(current->summary, current->id, current->label);
+@@ -58 +92 @@
+-            true,
++            false,
+--- a/src/tui/qtuitoolblock.cpp
++++ b/src/tui/qtuitoolblock.cpp
+@@ -70,0 +71,40 @@
++QTuiToolBlock::Activity QTuiToolBlock::classifyActivity() const
++{
++    if (status != Status::Success || !summary.isEmpty())
++        return Activity::Other;
++    if (toolName == QStringLiteral("read_file") || toolName == QStringLiteral("list_files")
++        || toolName == QStringLiteral("tool_output_read"))
++        return Activity::Read;
++    if (toolName == QStringLiteral("grep"))
++        return Activity::Search;
++    if (toolName != QStringLiteral("bash"))
++        return Activity::Other;
++    for (const auto &line : body) {
++        const auto text = QStringView(line).trimmed();
++        if (text.startsWith(u"Traceback (most recent call last):")
++            || text.startsWith(u"error:", Qt::CaseInsensitive) || text.startsWith(u"FAILED")
++            || text.startsWith(u"FAIL:") || text.startsWith(u"fatal:", Qt::CaseInsensitive))
++            return Activity::Other;
++    }
++    return Activity::Shell;
++}
++
++bool QTuiToolBlock::canPreview() const
++{
++    return activity_ != Activity::Other && body.size() > 8
++           && (toolName == QStringLiteral("bash") || toolName == QStringLiteral("read_file")
++               || toolName == QStringLiteral("grep"));
++}
++
++bool QTuiToolBlock::compactTodo() const
++{
++    if (status != Status::Success || !summary.isEmpty() || body.size() != 1)
++        return false;
++    return (toolName == QStringLiteral("todo_add")
++            && body.first().startsWith(QStringLiteral("Added todo #")))
++           || (toolName == QStringLiteral("todo_update")
++               && body.first().startsWith(QStringLiteral("Updated todo #")))
++           || (toolName == QStringLiteral("todo_delete")
++               && body.first().startsWith(QStringLiteral("Deleted todo #")));
++}
++
+@@ -75,0 +116,3 @@
++    activity_      = classifyActivity();
++    if (canPreview() || compactTodo())
++        setFolded(true);
+@@ -87,0 +131,14 @@
++    const bool showList = !folded && status == Status::Success
++                          && toolName == QStringLiteral("todo_list") && summary.isEmpty()
++                          && !body.isEmpty();
++    if (showList || (folded && compactTodo())) {
++        rows.append(
++            QList<QTuiStyledRun>{
++                cyanDimRun(folded ? QStringLiteral("▸ ") : QStringLiteral("▾ ")),
++                colored(QStringLiteral("✓ "), QTuiFgColor::Green, true),
++                colored(body.first(), QTuiFgColor::Default)});
++        for (qsizetype i = 1; i < body.size(); ++i)
++            rows.append(QList<QTuiStyledRun>{colored(body.at(i), QTuiFgColor::Default)});
++        return;
++    }
++
+@@ -102,2 +159,9 @@
+-    /* Folded form keeps just the header plus a one-line summary. */
+-    if (folded) {
++    qsizetype firstLine = 0;
++    if (folded && canPreview()) {
++        firstLine = body.size() - 3;
++        rows.append(
++            QList<QTuiStyledRun>{
++                cyanDimRun(QStringLiteral("│ ")),
++                dimRun(
++                    QStringLiteral("▸ %1 earlier lines · double-click to expand").arg(firstLine))});
++    } else if (folded) {
+@@ -116 +180 @@
+-    for (const QString &line : body) {
++    for (qsizetype i = firstLine; i < body.size(); ++i) {
+@@ -120 +184 @@
+-        text.text = line;
++        text.text = body.at(i);
+@@ -133 +197,6 @@
+-            footer.append(colored(QStringLiteral("✓ "), QTuiFgColor::Green, /*bold=*/true));
++            if (toolName == QStringLiteral("bash") && activity_ == Activity::Other
++                && summary.isEmpty())
++                footer.append(
++                    colored(QStringLiteral("! Check output · "), QTuiFgColor::Yellow, true));
++            else
++                footer.append(colored(QStringLiteral("✓ "), QTuiFgColor::Green, true));
+--- a/src/tui/qtuitoolblock.h
++++ b/src/tui/qtuitoolblock.h
+@@ -17,3 +17,3 @@
+- *          inline with the conversation. The block is foldable: a
+- *          collapsed tool call shows just the header summary, while
+- *          the expanded view shows the body output line by line.
++ *          inline with the conversation. The block is foldable.
++ *          Long, successful shell commands and file queries show a
++ *          tail preview. Expanding restores every output line.
+@@ -55,0 +56,5 @@
++    enum class Activity { Other, Shell, Read, Search };
++    Activity activity() const { return activity_; }
++    bool     groupOpen() const { return groupOpen_; }
++    void     setGroupOpen(bool open) { groupOpen_ = open; }
++
+@@ -71,0 +77,6 @@
++    Activity activity_  = Activity::Other;
++    bool     groupOpen_ = false;
++    Activity classifyActivity() const;
++    bool     canPreview() const;
++    bool     compactTodo() const;
++

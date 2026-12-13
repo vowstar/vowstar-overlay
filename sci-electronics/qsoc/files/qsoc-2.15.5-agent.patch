@@ -1,0 +1,331 @@
+--- a/cmake/prcm/CMakeLists.txt
++++ b/cmake/prcm/CMakeLists.txt
+@@ -7,0 +8 @@
++option(QSOC_USE_BUNDLED_Z3 "Use the bundled Z3 solver" OFF)
+@@ -9 +10 @@
+-if(QSOC_PREFER_SYSTEM_LIBS)
++if(QSOC_PREFER_SYSTEM_LIBS AND NOT QSOC_USE_BUNDLED_Z3)
+--- a/src/agent/qsocagent.cpp
++++ b/src/agent/qsocagent.cpp
+@@ -1183,0 +1184 @@
++    run->responseTokens += chunkTokens;
+@@ -1200,0 +1202 @@
++    run->responseTokens += chunkTokens;
+@@ -1220 +1222,2 @@
+-    if (error.startsWith(QStringLiteral("[HTTP 5"))) {
++    if (error.startsWith(QStringLiteral("[HTTP 5"))
++        || error.startsWith(QStringLiteral("[HTTP 408]"))) {
+@@ -1343,0 +1347,4 @@
++    if (details.kind == QLLMStreamFailure::Billing) {
++        owner->finishStreamRun(run, RunOutcome::Error, error);
++        return;
++    }
+@@ -1605 +1612 @@
+-        if (countIteration) {
++        if (countIteration && run->transportRetries == 0) {
+@@ -1722,0 +1730 @@
++        run->responseTokens   = 0;
+@@ -1767,0 +1776 @@
++    const auto before = owner->requestUsage_.observed();
+@@ -1768,0 +1778 @@
++    const auto after = owner->requestUsage_.observed();
+@@ -1771,0 +1782,12 @@
++    /* Tool arguments arrive outside the text stream. Child usage deltas must stay monotonic. */
++    if (after.outputReportedRequests > before.outputReportedRequests) {
++        addTokenCount(
++            totalOutputTokens, after.outputTokens - before.outputTokens - run->responseTokens);
++    } else if (message.contains("tool_calls") && !message["tool_calls"].empty()) {
++        addTokenCount(
++            totalOutputTokens, estimateTokens(QString::fromStdString(message["tool_calls"].dump())));
++    }
++    emit tokenUsage(totalInputTokens.load(), totalOutputTokens.load());
++    if (restartOrStop())
++        return;
++
+@@ -2212 +2234,3 @@
+-                && run->executingToolCallId == toolCallId)
++                && run->executingToolCallId == toolCallId) {
++                if (owner->streamMonitor && !text.isEmpty())
++                    owner->streamMonitor->notifyProgress();
+@@ -2213,0 +2238 @@
++            }
+@@ -3742,0 +3768,10 @@
++void QSocAgent::withdrawTaskNotification(const QString &key)
++{
++    if (key.isEmpty())
++        return;
++    QMutexLocker locker(&queueMutex);
++    requestQueue.removeIf([&key](const auto &item) {
++        return item.kind == QueuedRequest::Kind::Notification && item.key == key;
++    });
++}
++
+@@ -3882,5 +3916,0 @@
+-        if (agentConfig.autoStatusCheck) {
+-            queueTaskNotification(
+-                "[System: No progress detected. Please briefly report: "
+-                "1) What are you doing? 2) Any issues? 3) Estimated time remaining?]");
+-        }
+--- a/src/agent/qsocagent.h
++++ b/src/agent/qsocagent.h
+@@ -28,0 +29 @@
++#include <QDeadlineTimer>
+@@ -204,0 +206 @@
++    void withdrawTaskNotification(const QString &key);
+@@ -828,0 +831 @@
++    void summarizing(bool active);
+@@ -881,0 +885 @@
++        QDeadlineTimer                      summaryRetry;
+@@ -883,0 +888 @@
++        qint64                              responseTokens   = 0;
+--- a/src/agent/qsocagentcompact.cpp
++++ b/src/agent/qsocagentcompact.cpp
+@@ -517,0 +518,3 @@
++        if (!force && run && !run->summaryRetry.hasExpired()
++            && !requestExceeds(request, capacityLimit))
++            return 0;
+@@ -900,0 +904,6 @@
++            const bool streaming = run && run->mode == RunMode::Streaming;
++            if (streaming) {
++                emit summarizing(true);
++                if (stopped() || compactLlm.isNull())
++                    return std::nullopt;
++            }
+@@ -910,0 +920,5 @@
++            if (streaming && !stopped()) {
++                emit summarizing(false);
++                if (stopped())
++                    return std::nullopt;
++            }
+@@ -937,0 +952,2 @@
++                if (run)
++                    run->summaryRetry.setRemainingTime(5 * 60 * 1000);
+--- a/src/agent/qsocbashtasksource.cpp
++++ b/src/agent/qsocbashtasksource.cpp
+@@ -21,0 +22 @@
++                clearStall(processId);
+@@ -25,5 +26,8 @@
+-        connect(
+-            bashTool_,
+-            &QSocToolShellBash::processStuckDetected,
+-            this,
+-            [this](int, const QString &, const QString &) { emit tasksChanged(); });
++        connect(bashTool_, &QSocToolShellBash::processStuckDetected, this, [this](int id) {
++            reportStall(id);
++            emit tasksChanged();
++        });
++        connect(bashTool_, &QSocToolShellBash::processProgressResumed, this, [this](int id) {
++            clearStall(id);
++            emit tasksChanged();
++        });
+@@ -53,0 +58,31 @@
++void QSocBashTaskSource::reportStall(int processId)
++{
++    if (!eventQueue_ || stalledOwners_.contains(processId))
++        return;
++    for (const auto &snap : QSocToolShellBash::snapshotActive(bashTool_)) {
++        if (snap.id != processId || !snap.isRunning || !snap.isStuck || snap.stopRequested)
++            continue;
++        auto *agent = qobject_cast<QSocAgent *>(snap.scope.data());
++        if (!agent || !agent->getConfig().autoStatusCheck)
++            return;
++        stalledOwners_.insert(processId, agent);
++        QSocTaskEvent event;
++        event.sourceTag   = sourceTag();
++        event.taskId      = QString::number(processId);
++        event.agentId     = agent->agentIdentity();
++        event.kind        = QStringLiteral("task_notification");
++        event.status      = QStringLiteral("stuck");
++        event.description = QStringLiteral(
++            "Background command may be waiting for input. Check its current status with "
++            "bash_manage before acting.");
++        eventQueue_->enqueue(event);
++        return;
++    }
++}
++
++void QSocBashTaskSource::clearStall(int processId)
++{
++    if (auto owner = stalledOwners_.take(processId))
++        owner->withdrawTaskNotification(sourceTag() + QLatin1Char('/') + QString::number(processId));
++}
++
+--- a/src/agent/qsocbashtasksource.h
++++ b/src/agent/qsocbashtasksource.h
+@@ -8,0 +9 @@
++#include <QHash>
+@@ -10,0 +12 @@
++class QSocAgent;
+@@ -41 +43,4 @@
+-    void settle(int processId);
++    void                            settle(int processId);
++    void                            reportStall(int processId);
++    void                            clearStall(int processId);
++    QHash<int, QPointer<QSocAgent>> stalledOwners_;
+--- a/src/agent/runtime/qsocagentruntime.cpp
++++ b/src/agent/runtime/qsocagentruntime.cpp
+@@ -626 +625,0 @@
+-    /* Config-file values first (identical key set to the old CLI path). */
+@@ -629 +628,3 @@
+-        const QString tempStr = d->socConfig->getValue("agent.temperature");
++        config.autoStatusCheck = d->socConfig->getValue("agent.auto_status_check", "true")
++                                 != "false";
++        const QString tempStr  = d->socConfig->getValue("agent.temperature");
+@@ -1236,0 +1238,3 @@
++    connect(d->agent, &QSocAgent::summarizing, this, [this](bool active) {
++        emitStatus(active ? QStringLiteral("Compacting") : QStringLiteral("Reasoning"));
++    });
+--- a/src/agent/tool/qsoctoolshell.cpp
++++ b/src/agent/tool/qsoctoolshell.cpp
+@@ -41,0 +42 @@
++constexpr int    kQuietChecks           = 3;
+@@ -50,4 +50,0 @@
+-/* How many bytes from the tail to test against the interactive-prompt
+- * regex. 4 KB is enough to catch a multi-line confirmation block while
+- * staying tiny relative to the overall capture file. */
+-constexpr qint64 kStuckTailBytes = 4096;
+@@ -375 +372,4 @@
+-    connect(watchdogTimer_, &QTimer::timeout, this, &QSocToolShellBash::tickWatchdog);
++    watchdogClock_.start();
++    connect(watchdogTimer_, &QTimer::timeout, this, [this] {
++        tickWatchdog(watchdogClock_.elapsed());
++    });
+@@ -419,0 +420,8 @@
++    if (!it->stuckReason.isEmpty() && it->owner) {
++        const auto owner = it->owner;
++        QTimer::singleShot(0, owner.data(), [owner, processId]() {
++            if (owner)
++                emit owner->processProgressResumed(processId);
++        });
++    }
++    it->stuckReason.clear();
+@@ -499 +506,0 @@
+-        snap.isStuck     = !info.stuckReason.isEmpty();
+@@ -500,0 +508 @@
++        snap.isStuck     = snap.isRunning && !info.stuckReason.isEmpty();
+@@ -572,0 +581,2 @@
++           "When piping verification output to tail or tee, use set -o pipefail so a failed "
++           "check returns a nonzero status. "
+@@ -589,7 +599 @@
+-    /* Heuristic: a stuck command's tail often ends with a question, a
+-     * (y/n) cluster, or a "Press <key>" / password prompt. We keep only
+-     * the trailing ~120 chars so a "(y/n)" that appeared mid-output ages
+-     * out as fresh log lines stream in below. We also iterate globally
+-     * and pick the LAST match: a prompt at the end of the slice is more
+-     * reliable signal than a "are you sure" earlier in the same line. */
+-    static const QRegularExpression reAll(QStringLiteral(
++    static const QRegularExpression prompt(QStringLiteral(
+@@ -598 +602 @@
+-        "press\\s+(?:any\\s+key|enter|return)|"
++        "press\\s+(?:any\\s+key|enter|return)(?:\\s+to\\s+continue)?|"
+@@ -601,8 +605,2 @@
+-        ")"));
+-    const QString                   slice = tail.right(120);
+-    auto                            it    = reAll.globalMatch(slice);
+-    QString                         last;
+-    while (it.hasNext()) {
+-        last = it.next().captured(1);
+-    }
+-    return last;
++        ")[? :.]*$"));
++    return prompt.match(tail.right(120).trimmed().section(QLatin1Char('\n'), -1)).captured(1);
+@@ -611 +609 @@
+-void QSocToolShellBash::tickWatchdog()
++void QSocToolShellBash::tickWatchdog(qint64 now)
+@@ -615,3 +613,2 @@
+-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+-    QList<int>   stuckHits; /* emit signals after the loop to keep
+-                               activeProcesses iteration re-entrancy-safe. */
++    QList<int> stuckHits;
++    QList<int> resumed;
+@@ -635 +632,2 @@
+-        if (!trackedProcessRunning(info))
++        if (!trackedProcessRunning(info)
++            || info.groupStopState != QSocBashProcessInfo::GroupStopState::NotRequested)
+@@ -641,10 +638,0 @@
+-        if (size != info.lastKnownSize) {
+-            info.lastKnownSize    = size;
+-            info.lastSizeChangeAt = now;
+-        } else if (info.lastSizeChangeAt == 0) {
+-            /* First tick after start: anchor the no-progress timer to
+-             * the process start so a command that emits nothing for the
+-             * full window still gets flagged. */
+-            info.lastSizeChangeAt = info.startTime > 0 ? info.startTime : now;
+-        }
+-
+@@ -658,10 +646,8 @@
+-        if (!info.stuckNotified && now - info.lastSizeChangeAt >= kStuckThresholdMs) {
+-            const QString tail   = info.output->lastLines(20);
+-            const QString prompt = detectInteractivePrompt(tail);
+-            if (!prompt.isEmpty()) {
+-                info.stuckReason = QStringLiteral("no output for %1s; tail looks interactive (%2)")
+-                                       .arg(kStuckThresholdMs / 1000)
+-                                       .arg(prompt);
+-                info.stuckNotified = true;
+-                stuckHits.append(it.key());
+-            }
++        if (size != info.lastKnownSize) {
++            info.lastKnownSize    = size;
++            info.lastSizeChangeAt = now;
++            info.quietChecks      = 0;
++            if (!info.stuckReason.isEmpty())
++                resumed.append(it.key());
++            info.stuckReason.clear();
++            continue;
+@@ -668,0 +655,12 @@
++        const qint64 quietMs = now - info.lastSizeChangeAt;
++        if (quietMs < kStuckThresholdMs || info.quietChecks >= kQuietChecks)
++            continue;
++        if (++info.quietChecks < kQuietChecks)
++            continue;
++        const QString prompt = detectInteractivePrompt(info.output->lastLines(1));
++        if (prompt.isEmpty())
++            continue;
++        info.stuckReason = QStringLiteral("no output for %1s; tail looks interactive (%2)")
++                               .arg(quietMs / 1000)
++                               .arg(prompt);
++        stuckHits.append(it.key());
+@@ -670,0 +669,6 @@
++    /* Signal handlers may remove other processes. */
++    const QPointer<QSocToolShellBash> owner(this);
++    for (int id : resumed) {
++        if (owner && ownsProcess(id))
++            emit processProgressResumed(id);
++    }
+@@ -673 +677,2 @@
+-        if (it == activeProcesses.end())
++        if (!owner || it == activeProcesses.end() || it->stuckReason.isEmpty()
++            || !trackedProcessRunning(it.value()))
+@@ -970,0 +976,2 @@
++    if (it != activeProcesses.end())
++        it->stuckReason.clear();
+@@ -1093 +1100 @@
+-        if (!info.stuckReason.isEmpty()) {
++        if (running && !info.stuckReason.isEmpty()) {
+--- a/src/agent/tool/qsoctoolshell.h
++++ b/src/agent/tool/qsoctoolshell.h
+@@ -12,0 +13 @@
++#include <QElapsedTimer>
+@@ -66 +67 @@
+-    qint64  lastKnownSize    = 0;
++    qint64  lastKnownSize    = -1;
+@@ -68,3 +69,3 @@
+-    QString killReason;            /* set by watchdog when it kills the process */
+-    QString stuckReason;           /* set when stuck detector first matches */
+-    bool    stuckNotified = false; /* one-shot signal latch */
++    int     quietChecks      = 0;
++    QString killReason;  /* set by watchdog when it kills the process */
++    QString stuckReason; /* set when stuck detector first matches */
+@@ -162,2 +163 @@
+-     *          interactive prompt (y/n, password, "press enter"). Latched
+-     *          per process so the REPL gets one notification, not a flood.
++     *          interactive prompt (y/n, password, "press enter").
+@@ -165,0 +166 @@
++    void processProgressResumed(int processId);
+@@ -191 +192,2 @@
+-    QTimer *watchdogTimer_ = nullptr;
++    QTimer       *watchdogTimer_ = nullptr;
++    QElapsedTimer watchdogClock_;
+@@ -196 +198 @@
+-    void tickWatchdog();
++    void tickWatchdog(qint64 now);

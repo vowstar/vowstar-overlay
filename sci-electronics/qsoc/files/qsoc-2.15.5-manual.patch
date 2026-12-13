@@ -1,0 +1,59 @@
+--- a/doc/en/agent.typ
++++ b/doc/en/agent.typ
+@@ -21,0 +22 @@
++     Streaming transport retries do not consume another turn.
+@@ -56,0 +58,21 @@
++The status bar shows `Slow` after 60 seconds without visible progress and
++`Slow!` after 120 seconds. Reply text, reasoning, and tool activity reset the
++timer. A tool with a displayed command shows the time without output.
++The warning does not send a prompt. If a local background shell
++is silent for at least 45 seconds across three checks and its output ends in an interactive prompt,
++QSoC notifies the owning agent once. New output or termination withdraws
++the pending alert. Set `agent.auto_status_check: false` to keep these alerts
++in the task view only.
++
++The terminal groups consecutive successful `bash`, `read_file`, `list_files`,
++`tool_output_read`, and `grep` calls into one line with counts. Click the line to focus it, then
++click again to expand or collapse the group. `Ctrl+Y` copies the whole
++collapsed group. Errors, pending calls, file edits, figures, and replies
++stay separate.
++
++Successful `bash`, `read_file`, and `grep` results longer than eight lines show
++the last three lines and the number hidden. Click the block to focus it and
++click it again to toggle the full output. Errors and final answers stay visible.
++When replaying four or more consecutive short automatic status exchanges,
++QSoC keeps the first and last visible. Expand the folded block to read the rest.
++
+@@ -646 +668 @@
+-folds to one line, and `Tab` on the focused block shows it again. `var(--fg)`, `--muted`,
++folds to one line, and clicking the focused block shows it again. `var(--fg)`, `--muted`,
+@@ -1229,0 +1252,2 @@
++During a turn, `Σ ↑input ↓output` shows cumulative token estimates across requests, including cached input and tool calls. The output estimate includes streamed text and grows to the reported output count when that count is higher.
++
+@@ -1276,0 +1301,5 @@
++During a streaming turn, the status bar shows `Compacting` while the summary
++request runs. If it fails, automatic summaries pause for five minutes within
++that turn. A new turn, `/compact`, or context pressure above 90% of the
++effective window can trigger an earlier attempt.
++
+@@ -1278,0 +1308,2 @@
++QSoC reports exhausted credit, billing errors, and explicit spending limits immediately. It does not retry these failures.
++
+@@ -1971 +2002 @@
+-The todo area shows the current plan's completed-item count and active task. This count measures listed items, not elapsed time or overall goal completion. Completed items remain in the plan after temporary display rows expire. *Ctrl+T* hides or shows this area.
++The todo area shows the completed-item count and highlights dependency errors, the active task, or the next ready item. When all remaining items are waiting, it shows the first one. A completed plan takes one line. Completed items remain in the plan after temporary display rows expire. *Ctrl+T* hides or shows this area.
+@@ -2057 +2088 @@
+-Local foreground bash output appears while the command runs. Its exit status controls the result marker, independently of printed text.
++Local foreground bash output appears while the command runs. The shell exit status determines success. A successful command that prints a traceback or a common error prefix stays visible with a `Check output` marker. When piping a check through `tail` or `tee`, use `set -o pipefail` to preserve a failure earlier in the pipeline.
+--- a/doc/en/config.typ
++++ b/doc/en/config.typ
+@@ -347 +347,3 @@
+-     redacted thinking is sent back unchanged in later requests],
++     redacted thinking is sent back unchanged in later requests.
++     With adaptive thinking on the Anthropic API for Claude 5.5, the
++     server skips blocks whose original conversation prefix has changed],
+--- a/doc/en/overview.typ
++++ b/doc/en/overview.typ
+@@ -60 +60 @@
+-Source builds require CMake 3.28 or later and bundle slang v12.1. Report layout also requires the Qt Qml module. Pass `-DQSOC_PREFER_SYSTEM_LIBS=ON` to prefer compatible system libraries over bundled submodules.
++Source builds require CMake 3.28 or later and bundle slang v12.1. Report layout also requires the Qt Qml module. Pass `-DQSOC_PREFER_SYSTEM_LIBS=ON` to prefer compatible system libraries over bundled submodules. Add `-DQSOC_USE_BUNDLED_Z3=ON` to keep the bundled solver.
