@@ -1,0 +1,303 @@
+--- a/src/agent/tool/qsoctoolshell.cpp
++++ b/src/agent/tool/qsoctoolshell.cpp
+@@ -35,0 +36,2 @@
++#include <poll.h>
++#include <sys/syscall.h>
+@@ -41,0 +44 @@
++constexpr int    kQuietChecks           = 3;
+@@ -50,4 +52,0 @@
+-/* How many bytes from the tail to test against the interactive-prompt
+- * regex. 4 KB is enough to catch a multi-line confirmation block while
+- * staying tiny relative to the overall capture file. */
+-constexpr qint64 kStuckTailBytes = 4096;
+@@ -151,0 +151,100 @@
++#if defined(Q_OS_LINUX) && defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
++bool stillRunning(int fd)
++{
++    pollfd item{fd, POLLIN, 0};
++    int    result;
++    do {
++        result = ::poll(&item, 1, 0);
++    } while (result < 0 && errno == EINTR);
++    return result == 0;
++}
++
++QList<pid_t> processChildren(pid_t pid)
++{
++    const QDir   threads(QStringLiteral("/proc/%1/task").arg(pid));
++    QList<pid_t> result;
++    for (const auto &tid : threads.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
++        QFile children(threads.filePath(tid + "/children"));
++        if (!children.open(QIODevice::ReadOnly))
++            continue;
++        for (const auto &entry : children.readAll().split(' ')) {
++            const auto child = entry.toInt();
++            if (child > 1)
++                result.append(child);
++        }
++    }
++    return result;
++}
++
++/* A wrapper can start a new session. Pin only its verified descendants before
++ * signalling the shell, since its exit can immediately reparent them. */
++class SeparateProcesses
++{
++public:
++    SeparateProcesses() = default;
++    Q_DISABLE_COPY_MOVE(SeparateProcesses)
++
++    ~SeparateProcesses()
++    {
++        for (int fd : std::as_const(handles))
++            ::close(fd);
++    }
++
++    bool running() const { return std::any_of(handles.cbegin(), handles.cend(), stillRunning); }
++
++    void signalTree(pid_t root, int signo)
++    {
++        if (root > 1 && !captured)
++            capture(root);
++        for (int fd : std::as_const(handles))
++            ::syscall(SYS_pidfd_send_signal, fd, signo, nullptr, 0);
++    }
++
++private:
++    static bool belongsTo(pid_t child, pid_t parent, int parentFd)
++    {
++        QFile stat(QStringLiteral("/proc/%1/stat").arg(child));
++        if (!stat.open(QIODevice::ReadOnly))
++            return false;
++        const auto record = stat.readAll();
++        const auto end    = record.lastIndexOf(')');
++        return end >= 0 && record.mid(end + 2).split(' ').value(1).toInt() == parent
++               && stillRunning(parentFd);
++    }
++
++    void capture(pid_t root)
++    {
++        captured = true;
++        QMap<pid_t, int> pending;
++        pending.insert(root, static_cast<int>(::syscall(SYS_pidfd_open, root, 0)));
++        QSet<pid_t> seen{root};
++        while (!pending.isEmpty()) {
++            const pid_t parent   = pending.firstKey();
++            const int   parentFd = pending.take(parent);
++            if (parentFd < 0)
++                continue;
++            for (pid_t child : processChildren(parent)) {
++                if (seen.contains(child))
++                    continue;
++                const int fd = static_cast<int>(::syscall(SYS_pidfd_open, child, 0));
++                if (fd < 0)
++                    continue;
++                if (!belongsTo(child, parent, parentFd) || !stillRunning(fd)) {
++                    ::close(fd);
++                    continue;
++                }
++                seen.insert(child);
++                pending.insert(child, fd);
++            }
++            if (parent != root && ::getpgid(parent) != root)
++                handles.append(parentFd);
++            else
++                ::close(parentFd);
++        }
++    }
++
++    QList<int> handles;
++    bool       captured = false;
++};
++#endif
++
+@@ -163,0 +263,4 @@
++#if defined(Q_OS_LINUX) && defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
++    SeparateProcesses separate;
++#endif
++
+@@ -177,0 +281,24 @@
++bool separateRunning(const QPointer<QProcess> &process)
++{
++#if defined(Q_OS_LINUX) && defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
++    const auto *shell = dynamic_cast<const QSocBashProcess *>(process.data());
++    return shell && shell->separate.running();
++#else
++    Q_UNUSED(process);
++    return false;
++#endif
++}
++
++#ifdef Q_OS_UNIX
++void signalSeparate(const QPointer<QProcess> &process, int signo)
++{
++#if defined(Q_OS_LINUX) && defined(SYS_pidfd_open) && defined(SYS_pidfd_send_signal)
++    if (auto *shell = dynamic_cast<QSocBashProcess *>(process.data()))
++        shell->separate.signalTree(static_cast<pid_t>(shell->processId()), signo);
++#else
++    Q_UNUSED(process);
++    Q_UNUSED(signo);
++#endif
++}
++#endif
++
+@@ -196 +323,2 @@
+-           || (trackProcessGroup && processGroupRunning(processGroupId));
++           || (trackProcessGroup && processGroupRunning(processGroupId))
++           || separateRunning(process);
+@@ -212 +340 @@
+-    if (leaderRunning || processGroupRunning(info.processGroupId)) {
++    if (leaderRunning || processGroupRunning(info.processGroupId) || separateRunning(process)) {
+@@ -236,0 +365 @@
++    signalSeparate(process, SIGTERM);
+@@ -249,0 +379 @@
++    signalSeparate(process, SIGKILL);
+@@ -299 +429,2 @@
+-    return groupTookSignal && (process.isNull() || process->state() == QProcess::NotRunning);
++    return groupTookSignal && !separateRunning(process)
++           && (process.isNull() || process->state() == QProcess::NotRunning);
+@@ -375 +506,4 @@
+-    connect(watchdogTimer_, &QTimer::timeout, this, &QSocToolShellBash::tickWatchdog);
++    watchdogClock_.start();
++    connect(watchdogTimer_, &QTimer::timeout, this, [this] {
++        tickWatchdog(watchdogClock_.elapsed());
++    });
+@@ -419,0 +554,8 @@
++    if (!it->stuckReason.isEmpty() && it->owner) {
++        const auto owner = it->owner;
++        QTimer::singleShot(0, owner.data(), [owner, processId]() {
++            if (owner)
++                emit owner->processProgressResumed(processId);
++        });
++    }
++    it->stuckReason.clear();
+@@ -499 +640,0 @@
+-        snap.isStuck     = !info.stuckReason.isEmpty();
+@@ -500,0 +642 @@
++        snap.isStuck     = snap.isRunning && !info.stuckReason.isEmpty();
+@@ -572,0 +715,2 @@
++           "When piping verification output to tail or tee, use set -o pipefail so a failed "
++           "check returns a nonzero status. "
+@@ -589,7 +733 @@
+-    /* Heuristic: a stuck command's tail often ends with a question, a
+-     * (y/n) cluster, or a "Press <key>" / password prompt. We keep only
+-     * the trailing ~120 chars so a "(y/n)" that appeared mid-output ages
+-     * out as fresh log lines stream in below. We also iterate globally
+-     * and pick the LAST match: a prompt at the end of the slice is more
+-     * reliable signal than a "are you sure" earlier in the same line. */
+-    static const QRegularExpression reAll(QStringLiteral(
++    static const QRegularExpression prompt(QStringLiteral(
+@@ -598 +736 @@
+-        "press\\s+(?:any\\s+key|enter|return)|"
++        "press\\s+(?:any\\s+key|enter|return)(?:\\s+to\\s+continue)?|"
+@@ -601,8 +739,2 @@
+-        ")"));
+-    const QString                   slice = tail.right(120);
+-    auto                            it    = reAll.globalMatch(slice);
+-    QString                         last;
+-    while (it.hasNext()) {
+-        last = it.next().captured(1);
+-    }
+-    return last;
++        ")[? :.]*$"));
++    return prompt.match(tail.right(120).trimmed().section(QLatin1Char('\n'), -1)).captured(1);
+@@ -611 +743 @@
+-void QSocToolShellBash::tickWatchdog()
++void QSocToolShellBash::tickWatchdog(qint64 now)
+@@ -615,3 +747,2 @@
+-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+-    QList<int>   stuckHits; /* emit signals after the loop to keep
+-                               activeProcesses iteration re-entrancy-safe. */
++    QList<int> stuckHits;
++    QList<int> resumed;
+@@ -635 +766,2 @@
+-        if (!trackedProcessRunning(info))
++        if (!trackedProcessRunning(info)
++            || info.groupStopState != QSocBashProcessInfo::GroupStopState::NotRequested)
+@@ -641,10 +772,0 @@
+-        if (size != info.lastKnownSize) {
+-            info.lastKnownSize    = size;
+-            info.lastSizeChangeAt = now;
+-        } else if (info.lastSizeChangeAt == 0) {
+-            /* First tick after start: anchor the no-progress timer to
+-             * the process start so a command that emits nothing for the
+-             * full window still gets flagged. */
+-            info.lastSizeChangeAt = info.startTime > 0 ? info.startTime : now;
+-        }
+-
+@@ -658,10 +780,8 @@
+-        if (!info.stuckNotified && now - info.lastSizeChangeAt >= kStuckThresholdMs) {
+-            const QString tail   = info.output->lastLines(20);
+-            const QString prompt = detectInteractivePrompt(tail);
+-            if (!prompt.isEmpty()) {
+-                info.stuckReason = QStringLiteral("no output for %1s; tail looks interactive (%2)")
+-                                       .arg(kStuckThresholdMs / 1000)
+-                                       .arg(prompt);
+-                info.stuckNotified = true;
+-                stuckHits.append(it.key());
+-            }
++        if (size != info.lastKnownSize) {
++            info.lastKnownSize    = size;
++            info.lastSizeChangeAt = now;
++            info.quietChecks      = 0;
++            if (!info.stuckReason.isEmpty())
++                resumed.append(it.key());
++            info.stuckReason.clear();
++            continue;
+@@ -668,0 +789,12 @@
++        const qint64 quietMs = now - info.lastSizeChangeAt;
++        if (quietMs < kStuckThresholdMs || info.quietChecks >= kQuietChecks)
++            continue;
++        if (++info.quietChecks < kQuietChecks)
++            continue;
++        const QString prompt = detectInteractivePrompt(info.output->lastLines(1));
++        if (prompt.isEmpty())
++            continue;
++        info.stuckReason = QStringLiteral("no output for %1s; tail looks interactive (%2)")
++                               .arg(quietMs / 1000)
++                               .arg(prompt);
++        stuckHits.append(it.key());
+@@ -670,0 +803,6 @@
++    /* Signal handlers may remove other processes. */
++    const QPointer<QSocToolShellBash> owner(this);
++    for (int id : resumed) {
++        if (owner && ownsProcess(id))
++            emit processProgressResumed(id);
++    }
+@@ -673 +811,2 @@
+-        if (it == activeProcesses.end())
++        if (!owner || it == activeProcesses.end() || it->stuckReason.isEmpty()
++            || !trackedProcessRunning(it.value()))
+@@ -970,0 +1110,2 @@
++    if (it != activeProcesses.end())
++        it->stuckReason.clear();
+@@ -1093 +1234 @@
+-        if (!info.stuckReason.isEmpty()) {
++        if (running && !info.stuckReason.isEmpty()) {
+--- a/src/agent/tool/qsoctoolshell.h
++++ b/src/agent/tool/qsoctoolshell.h
+@@ -12,0 +13 @@
++#include <QElapsedTimer>
+@@ -66 +67 @@
+-    qint64  lastKnownSize    = 0;
++    qint64  lastKnownSize    = -1;
+@@ -68,3 +69,3 @@
+-    QString killReason;            /* set by watchdog when it kills the process */
+-    QString stuckReason;           /* set when stuck detector first matches */
+-    bool    stuckNotified = false; /* one-shot signal latch */
++    int     quietChecks      = 0;
++    QString killReason;  /* set by watchdog when it kills the process */
++    QString stuckReason; /* set when stuck detector first matches */
+@@ -162,2 +163 @@
+-     *          interactive prompt (y/n, password, "press enter"). Latched
+-     *          per process so the REPL gets one notification, not a flood.
++     *          interactive prompt (y/n, password, "press enter").
+@@ -165,0 +166 @@
++    void processProgressResumed(int processId);
+@@ -191 +192,2 @@
+-    QTimer *watchdogTimer_ = nullptr;
++    QTimer       *watchdogTimer_ = nullptr;
++    QElapsedTimer watchdogClock_;
+@@ -196 +198 @@
+-    void tickWatchdog();
++    void tickWatchdog(qint64 now);

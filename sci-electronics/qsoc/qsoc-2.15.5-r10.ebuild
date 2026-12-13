@@ -37,6 +37,7 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/${P}-agent.patch"
+	"${FILESDIR}/${P}-shell.patch"
 	"${FILESDIR}/${P}-llm.patch"
 	"${FILESDIR}/${P}-tui.patch"
 	"${FILESDIR}/${P}-groups.patch"

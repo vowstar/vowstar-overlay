@@ -3,6 +3,41 @@
 @@ -522 +522 @@
 -        scrollView.toggleFocusedFold();
 +        scrollView.toggleFocusedFold(scrollView.mapScreenToBlock(screenRow).rowInBlock == 0);
+--- a/src/tui/qtuiimagepreviewblock.cpp
++++ b/src/tui/qtuiimagepreviewblock.cpp
+@@ -269 +268,0 @@
+-                setFolded(false);
+@@ -280,6 +279,8 @@
+-    byteSize    = bytes.size();
+-    bytes       = QByteArray();
+-    released    = true;
+-    cellRaster  = QImage();
+-    inlineData  = QString();
+-    inlineCells = QSize();
++    byteSize      = bytes.size();
++    bytes         = QByteArray();
++    released      = true;
++    cellRaster    = QImage();
++    inlineData    = QString();
++    inlineCells   = QSize();
++    userExpanded_ = false;
++    layoutDirty   = true;
+@@ -312,0 +314,2 @@
++    if (folded && !bytes.isEmpty() && protocol_ != GraphicsProtocol::None)
++        row.append(coloredRun(QStringLiteral("▸ "), QTuiFgColor::Cyan, true));
+--- a/src/tui/qtuiimagepreviewblock.h
++++ b/src/tui/qtuiimagepreviewblock.h
+@@ -65,0 +66,8 @@
++    bool userExpanded() const { return userExpanded_; }
++    void setUserExpanded(bool open)
++    {
++        if (released)
++            return;
++        userExpanded_ = open;
++        setFolded(!open);
++    }
+@@ -114,0 +123 @@
++    bool    userExpanded_          = false;
 --- a/src/tui/qtuiscrollview.cpp
 +++ b/src/tui/qtuiscrollview.cpp
 @@ -7,0 +8 @@
@@ -13,16 +48,33 @@
 +        display_.clear();
 @@ -329,0 +333 @@
 +        display_.clear();
-@@ -366,0 +371,6 @@
+@@ -346 +350 @@
+-void QTuiScrollView::enforceImageByteLimit()
++void QTuiScrollView::enforceImageLimits()
+@@ -348 +352,3 @@
+-    qint64 total = 0;
++    qint64 total       = 0;
++    bool   havePreview = false;
++    pendingImageFolds_ = !isAtBottom();
+@@ -357,0 +364,5 @@
++        if (pendingImageFolds_ || image->isFolded())
++            continue;
++        if (havePreview && !image->userExpanded())
++            image->setFolded(true);
++        havePreview = true;
+@@ -366,0 +378,6 @@
 +    if (toolDetails_) {
 +        if (auto *tool = dynamic_cast<QTuiToolBlock *>(block.get())) {
 +            tool->setGroupOpen(true);
 +            tool->setDetailsVisible(true);
 +        }
 +    }
-@@ -372,0 +383 @@
+@@ -370 +387 @@
+-        enforceImageByteLimit();
++        enforceImageLimits();
+@@ -372,0 +390 @@
 +        display_.clear();
-@@ -401,0 +413,72 @@
+@@ -401,0 +420,72 @@
 +QString QTuiScrollView::ToolGroup::label() const
 +{
 +    if (!issue.isEmpty())
@@ -95,7 +147,10 @@
 +    return total;
 +}
 +
-@@ -409,6 +492,8 @@
+@@ -403,0 +494,2 @@
++    if (pendingImageFolds_ && isAtBottom())
++        enforceImageLimits();
+@@ -409,6 +501,8 @@
 -    /* Layout every block at the current width so per-block row counts
 -     * stack into a single virtual row coordinate space. */
 -    int totalVisible = 0;
@@ -110,11 +165,11 @@
 +            topRow -= display_[first].rows;
 +            ++first;
 +        }
-@@ -415,0 +501,3 @@
+@@ -415,0 +510,3 @@
 +    const bool pinned       = scrollOffset > 0 && lastRenderWidth_ == contentWidth
 +                              && first < display_.size();
 +    int        totalVisible = layoutBlocks(contentWidth);
-@@ -433 +521,19 @@
+@@ -433 +530,19 @@
 -    if (hasRendered_ && scrollOffset > 0 && lastRenderWidth_ == contentWidth
 +    if (anchorRow_ >= 0 && focusedBlockIdx_ >= 0
 +        && focusedBlockIdx_ < static_cast<int>(blocks.size())) {
@@ -135,19 +190,19 @@
 +                       - height;
 +    } else if (
 +        hasRendered_ && scrollOffset > 0 && lastRenderWidth_ == contentWidth
-@@ -436,0 +543 @@
+@@ -436,0 +552 @@
 +    anchorRow_       = -1;
-@@ -458,2 +565,2 @@
+@@ -458,2 +574,2 @@
 -        const int rows = block->rowCount();
 -        if (globalRow + rows <= viewTop) {
 +        const int rows = display_[blockIdx].rows;
 +        if (!rows || globalRow + rows <= viewTop) {
-@@ -482 +589,3 @@
+@@ -482 +598,3 @@
 -        const bool focused = (blockIdx == focusedBlockIdx_);
 +        const bool  focused = (blockIdx == focusedBlockIdx_);
 +        const auto &group   = display_[blockIdx].group;
 +        const bool  header  = group.count > 1;
-@@ -494 +603,14 @@
+@@ -494 +612,14 @@
 -            block->paintRow(screen, screenY, rowInBlock, /*xOffset=*/0, contentWidth, focused, false);
 +            if (header && rowInBlock == 0)
 +                screen.putString(
@@ -163,27 +218,27 @@
 +            else
 +                block->paintRow(
 +                    screen, screenY, rowInBlock - int(header), 0, contentWidth, focused, false);
-@@ -612 +734 @@
+@@ -612 +743 @@
 -QString QTuiScrollView::copyFocusedAsMarkdown() const
 +QTuiScrollView::ToolGroup QTuiScrollView::focusedGroup() const
-@@ -614 +736 @@
+@@ -614 +745,8 @@
 -    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(blocks.size())) {
 +    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(display_.size()))
-@@ -615,0 +738,13 @@
++        return {};
 +    return display_[focusedBlockIdx_].group;
 +}
 +
 +QString QTuiScrollView::copyFocused(bool markdown) const
 +{
 +    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(blocks.size()))
-+        return {};
+@@ -615,0 +754,6 @@
 +    const auto group = focusedGroup();
 +    const int  count = group.open ? 1 : group.count;
 +    QString    result;
 +    for (int i = 0; i < count; ++i) {
 +        const auto &block = blocks[focusedBlockIdx_ + i];
 +        result += markdown ? block->toMarkdown() : block->toPlainText();
-@@ -617 +752,6 @@
+@@ -617 +761,6 @@
 -    return blocks[focusedBlockIdx_]->toMarkdown();
 +    return result;
 +}
@@ -191,7 +246,7 @@
 +QString QTuiScrollView::copyFocusedAsMarkdown() const
 +{
 +    return copyFocused(true);
-@@ -622,2 +762,24 @@
+@@ -622,2 +771,24 @@
 -    if (focusedBlockIdx_ < 0 || focusedBlockIdx_ >= static_cast<int>(blocks.size())) {
 -        return {};
 +    return copyFocused(false);
@@ -218,13 +273,13 @@
 +            tool->setGroupOpen(visible);
 +            tool->setDetailsVisible(visible);
 +        }
-@@ -625 +787 @@
+@@ -625 +796 @@
 -    return blocks[focusedBlockIdx_]->toPlainText();
 +    setFocusedBlockIdx(-1);
-@@ -628 +790 @@
+@@ -628 +799 @@
 -void QTuiScrollView::toggleFocusedFold()
 +void QTuiScrollView::toggleFocusedFold(bool groupHeader)
-@@ -636,0 +799,11 @@
+@@ -636,0 +808,17 @@
 +    const auto group = focusedGroup();
 +    if (groupHeader && group.count > 1) {
 +        for (int i = 0; i < group.count; ++i)
@@ -236,14 +291,32 @@
 +            anchorRow_ = qMin(anchorRow_, lastRenderHeight_ / 3);
 +        return;
 +    }
-@@ -810 +983 @@
++    if (auto *image = dynamic_cast<QTuiImagePreviewBlock *>(block.get())) {
++        image->setUserExpanded(image->isFolded());
++        if (image->userExpanded())
++            anchorRow_ = 0;
++        return;
++    }
+@@ -808,11 +996,4 @@
+-    blocks[blockIndex]->setFolded(false);
+-    if (lastRenderWidth_ > 0)
 -        blocks[blockIndex]->layout(lastRenderWidth_);
-+        layoutBlocks(lastRenderWidth_);
-@@ -816 +989,2 @@
+-    int top   = 0;
+-    int total = 0;
+-    for (int index = 0; index < static_cast<int>(blocks.size()); ++index) {
+-        if (index == blockIndex)
+-            top = total;
 -        total += blocks[index]->rowCount();
-+        total += index < static_cast<int>(display_.size()) ? display_[index].rows
-+                                                           : blocks[index]->rowCount();
-@@ -831,0 +1006,2 @@
+-    }
+-    scrollOffset = qMax(0, total - top - lastRenderHeight_);
++    if (auto *image = dynamic_cast<QTuiImagePreviewBlock *>(blocks[blockIndex].get()))
++        image->setUserExpanded(true);
++    else
++        blocks[blockIndex]->setFolded(false);
+@@ -819,0 +1001 @@
++    anchorRow_ = 0;
+@@ -831,0 +1014,3 @@
++    pendingImageFolds_ = false;
 +    display_.clear();
 +    anchorRow_ = -1;
 --- a/src/tui/qtuiscrollview.h
@@ -253,7 +326,10 @@
 +    void toggleFocusedFold(bool groupHeader = true);
 +    void toggleToolDetails();
 +    void setToolDetailsVisible(bool visible);
-@@ -160,0 +163,23 @@
+@@ -159 +161,24 @@
+-    void enforceImageByteLimit();
++    void enforceImageLimits();
++
 +    struct ToolGroup
 +    {
 +        int     count = 1;
@@ -276,4 +352,7 @@
 +    ToolGroup                 focusedGroup() const;
 +    int                       anchorRow_   = -1;
 +    bool                      toolDetails_ = false;
-+
+@@ -162 +187,2 @@
+-    qint64                                  imageByteLimit_ = 512 * 1024 * 1024;
++    qint64                                  imageByteLimit_    = 512 * 1024 * 1024;
++    bool                                    pendingImageFolds_ = false;
