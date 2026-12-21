@@ -33,9 +33,21 @@ RDEPEND="
 	${PYTHON_DEPS}
 	$(python_gen_cond_dep '
 		|| (
-			( =dev-libs/protobuf-29* >=dev-python/protobuf-5.29[${PYTHON_USEDEP}] <dev-python/protobuf-7[${PYTHON_USEDEP}] )
-			( >=dev-libs/protobuf-30 <dev-libs/protobuf-34 >=dev-python/protobuf-6.30[${PYTHON_USEDEP}] <dev-python/protobuf-8[${PYTHON_USEDEP}] )
-			( >=dev-libs/protobuf-34 >=dev-python/protobuf-7.34[${PYTHON_USEDEP}] )
+			(
+				=dev-libs/protobuf-29*
+				>=dev-python/protobuf-5.29[${PYTHON_USEDEP}]
+				<dev-python/protobuf-7[${PYTHON_USEDEP}]
+			)
+			(
+				>=dev-libs/protobuf-30
+				<dev-libs/protobuf-34
+				>=dev-python/protobuf-6.30[${PYTHON_USEDEP}]
+				<dev-python/protobuf-8[${PYTHON_USEDEP}]
+			)
+			(
+				>=dev-libs/protobuf-34
+				>=dev-python/protobuf-7.34[${PYTHON_USEDEP}]
+			)
 		)
 	')
 "
