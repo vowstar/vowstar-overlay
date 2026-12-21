@@ -1,9 +1,9 @@
-# Copyright 1999-2025 Gentoo Authors
+# Copyright 1999-2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{11..14} )
+PYTHON_COMPAT=( python3_{12..14} )
 
 inherit cmake flag-o-matic python-single-r1
 
@@ -23,18 +23,19 @@ IUSE="+pb-malloc static-libs test"
 RESTRICT="!test? ( test )"
 REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 
-# nanopb generator requires matching protobuf versions at runtime
-# dev-libs/protobuf-29.x requires dev-python/protobuf-5.29.x
-# dev-libs/protobuf-3X.Y requires dev-python/protobuf-6.3X.Y
+# nanopb generator requires protobuf python runtime >= protoc gencode version
+# (within protobuf's cross-version runtime guarantee: runtime >= gencode,
+# at most 1 major version ahead).
+# dev-libs/protobuf-29.x -> gencode 5.29 (runtime 5.29+ / 6.x)
+# dev-libs/protobuf-30..33.x -> gencode 6.30..6.33 (runtime 6.30+ / 7.x)
+# dev-libs/protobuf-34+.x -> gencode 7.34+ (runtime 7.34+)
 RDEPEND="
 	${PYTHON_DEPS}
 	$(python_gen_cond_dep '
 		|| (
-			( =dev-libs/protobuf-29* =dev-python/protobuf-5*[${PYTHON_USEDEP}] )
-			( =dev-libs/protobuf-30* =dev-python/protobuf-6.30*[${PYTHON_USEDEP}] )
-			( =dev-libs/protobuf-31* =dev-python/protobuf-6.31*[${PYTHON_USEDEP}] )
-			( =dev-libs/protobuf-32* =dev-python/protobuf-6.32*[${PYTHON_USEDEP}] )
-			( =dev-libs/protobuf-33* =dev-python/protobuf-6.33*[${PYTHON_USEDEP}] )
+			( =dev-libs/protobuf-29* >=dev-python/protobuf-5.29[${PYTHON_USEDEP}] <dev-python/protobuf-7[${PYTHON_USEDEP}] )
+			( >=dev-libs/protobuf-30 <dev-libs/protobuf-34 >=dev-python/protobuf-6.30[${PYTHON_USEDEP}] <dev-python/protobuf-8[${PYTHON_USEDEP}] )
+			( >=dev-libs/protobuf-34 >=dev-python/protobuf-7.34[${PYTHON_USEDEP}] )
 		)
 	')
 "
@@ -50,8 +51,8 @@ src_configure() {
 		append-cflags "-fno-use-linker-plugin -fwhole-program"
 	fi
 	local mycmakeargs=(
-		DBUILD_SHARED_LIBS=$(usex !static-libs)
-		DBUILD_STATIC_LIBS=$(usex static-libs)
+		-DBUILD_SHARED_LIBS=$(usex !static-libs)
+		-DBUILD_STATIC_LIBS=$(usex static-libs)
 	)
 	cmake_src_configure
 }
