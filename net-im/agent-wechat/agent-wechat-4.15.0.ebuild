@@ -72,13 +72,21 @@ CRATES="
 	crc32fast@1.5.3
 	crypto-bigint@0.5.5
 	crypto-common@0.1.7
+	cssparser-macros@0.7.1
+	cssparser@0.38.0
 	ctr@0.9.2
 	data-encoding@2.11.1
 	der@0.7.10
+	derive_more-impl@2.1.1
+	derive_more@2.1.1
+	des@0.8.1
 	digest@0.10.7
 	displaydoc@0.2.7
+	dtoa-short@0.3.5
+	dtoa@1.0.11
 	dyn-clone@1.0.20
 	ecdsa@0.16.9
+	ego-tree@0.11.1
 	either@1.19.0
 	elliptic-curve@0.13.8
 	encoding_rs@0.8.42
@@ -125,6 +133,7 @@ CRATES="
 	hex@0.4.3
 	hkdf@0.12.4
 	hmac@0.12.1
+	html5ever@0.40.1
 	http-body-util@0.1.5
 	http-body@1.1.0
 	http@1.5.0
@@ -162,9 +171,11 @@ CRATES="
 	libsqlite3-sys@0.30.1
 	linux-raw-sys@0.12.1
 	litemap@0.8.3
+	lock_api@0.4.14
 	log@0.4.34
 	lru-slab@0.1.3
 	lru@0.18.5
+	markup5ever@0.40.0
 	matchit@0.8.4
 	md-5@0.10.6
 	memchr@2.8.3
@@ -177,6 +188,7 @@ CRATES="
 	moxcms@0.8.1
 	multer@3.1.0
 	multiversion_no_op@1.0.0
+	new_debug_unreachable@1.0.6
 	nix@0.31.3
 	nom@7.1.3
 	num-bigint-dig@0.8.6
@@ -195,10 +207,18 @@ CRATES="
 	opusic-sys@0.7.6
 	p224@0.13.2
 	p256@0.13.2
+	parking_lot@0.12.5
+	parking_lot_core@0.9.12
 	pbkdf2@0.12.2
 	pem-rfc7468@0.7.0
 	percent-encoding@2.3.2
+	phf@0.14.0
+	phf_codegen@0.14.0
+	phf_generator@0.14.0
+	phf_macros@0.14.0
+	phf_shared@0.14.0
 	pin-project-lite@0.2.17
+	pinyin@0.11.0
 	pkcs1@0.7.5
 	pkcs8@0.10.2
 	pkg-config@0.3.34
@@ -207,6 +227,7 @@ CRATES="
 	polyval@0.6.2
 	potential_utf@0.1.6
 	ppv-lite86@0.2.21
+	precomputed-hash@0.1.1
 	primal-check@0.3.4
 	primeorder@0.13.6
 	proc-macro2@1.0.107
@@ -230,6 +251,7 @@ CRATES="
 	rand_core@0.9.5
 	rand_pcg@0.10.2
 	realfft@3.5.1
+	redox_syscall@0.5.18
 	ref-cast-impl@1.0.27
 	ref-cast@1.0.27
 	regex-automata@0.4.18
@@ -244,6 +266,7 @@ CRATES="
 	rubato@0.16.2
 	rusqlite@0.32.1
 	rustc-hash@2.1.3
+	rustc_version@0.4.1
 	rustfft@6.4.1
 	rustix@1.1.5
 	rustls-pki-types@1.15.1
@@ -254,7 +277,10 @@ CRATES="
 	schemars@1.2.3
 	schemars_derive@1.2.3
 	scopeguard@1.2.0
+	scraper@0.29.0
 	sec1@0.7.3
+	selectors@0.41.0
+	semver@1.0.28
 	serde@1.0.229
 	serde_core@1.0.229
 	serde_derive@1.0.229
@@ -263,6 +289,7 @@ CRATES="
 	serde_path_to_error@0.1.20
 	serde_spanned@0.6.9
 	serde_urlencoded@0.7.1
+	servo_arc@0.5.0
 	sha1@0.10.7
 	sha2@0.10.9
 	shlex@1.3.0
@@ -271,6 +298,7 @@ CRATES="
 	signature@2.2.0
 	simd-adler32@0.3.10
 	simdutf8@0.1.5
+	siphasher@1.0.4
 	slab@0.4.12
 	smallvec@1.16.3
 	socket2@0.6.5
@@ -278,6 +306,8 @@ CRATES="
 	spki@0.7.3
 	stable_deref_trait@1.2.1
 	strength_reduce@0.2.4
+	string_cache@0.11.0
+	string_cache_codegen@0.11.2
 	strsim@0.11.1
 	subtle@2.6.1
 	syn@2.0.119
@@ -285,6 +315,7 @@ CRATES="
 	sync_wrapper@1.0.2
 	synstructure@0.14.0
 	tempfile@3.27.0
+	tendril@0.5.1
 	termcolor@1.4.1
 	thiserror-impl@2.0.21
 	thiserror@2.0.21
@@ -335,6 +366,7 @@ CRATES="
 	wasm-streams@0.4.2
 	web-sys@0.3.106
 	web-time@1.1.0
+	web_atoms@0.3.0
 	webpki-roots@1.0.10
 	weezl@0.1.12
 	winapi-i686-pc-windows-gnu@0.4.0
@@ -400,7 +432,9 @@ S="${WORKDIR}/agent-wechat-${PV}/packages/native-client-rust"
 
 LICENSE="MIT"
 # Dependent crate licenses
-LICENSE+=" Apache-2.0 BSD CDLA-Permissive-2.0 ISC MIT Unicode-3.0 ZLIB"
+LICENSE+="
+	Apache-2.0 BSD CDLA-Permissive-2.0 ISC MIT MPL-2.0 Unicode-3.0 ZLIB
+"
 SLOT="0"
 KEYWORDS="~amd64"
 
