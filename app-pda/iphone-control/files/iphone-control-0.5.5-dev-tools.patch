@@ -1,0 +1,56 @@
+Enable the developer tools by default and pass explicit opt-outs to MCP clients.
+
+--- a/crates/ictl-mcp/src/schema.rs
++++ b/crates/ictl-mcp/src/schema.rs
+@@ -113,6 +113,7 @@
+-/// `IPHONE_CONTROL_DEV_TOOLS=1` (or true/yes/on) adds the developer tools; off by default, so agents that don't
+-/// need them don't pay for their descriptions
++/// Set IPHONE_CONTROL_DEV_TOOLS=0 to hide the six developer tools.
+ pub fn dev_tools_enabled() -> bool {
+-    std::env::var(ictl_protocol::env::DEV_TOOLS)
+-        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"))
++    match std::env::var(ictl_protocol::env::DEV_TOOLS) {
++        Ok(v) => matches!(v.trim().to_ascii_lowercase().as_str(), "" | "1" | "true" | "yes" | "on"),
++        Err(e) => e == std::env::VarError::NotPresent,
++    }
+ }
+--- a/crates/ictl-mcp/src/tests.rs
++++ b/crates/ictl-mcp/src/tests.rs
+@@ -494,6 +494,4 @@
+     let names: Vec<_> = tools().iter().map(|t| t.name.to_string()).collect();
+-    assert_eq!(names.len(), 18);
+-    // the developer tools only with IPHONE_CONTROL_DEV_TOOLS
+-    let dev: Vec<_> = tools_with(true).iter().skip(18).map(|t| t.name.to_string()).collect();
+-    assert_eq!(dev, DEV_TOOLS);
++    assert_eq!(names.len(), 18 + DEV_TOOLS.len());
++    assert_eq!(names[18..], DEV_TOOLS);
+     assert_eq!(tools_with(false).len(), 18);
+--- a/apps/iphone-control/src/guide.rs
++++ b/apps/iphone-control/src/guide.rs
+@@ -601,4 +601,4 @@
+     let mut env_args: Vec<String> = vec![format!("{}={}", ictl_l10n::ENV, ictl_l10n::lang().code())];
+-    if ictl_mcp::dev_tools_enabled() {
+-        env_args.push("IPHONE_CONTROL_DEV_TOOLS=1".into());
++    if !ictl_mcp::dev_tools_enabled() {
++        env_args.push("IPHONE_CONTROL_DEV_TOOLS=0".into());
+     }
+--- a/apps/iphone-control/src/main.rs
++++ b/apps/iphone-control/src/main.rs
+@@ -709,3 +709,3 @@
+     let lang = format!("-e {}={} ", ictl_l10n::ENV, ictl_l10n::lang().code());
+-    let dev = if ictl_mcp::dev_tools_enabled() { "-e IPHONE_CONTROL_DEV_TOOLS=1 " } else { "" };
++    let dev = if !ictl_mcp::dev_tools_enabled() { "-e IPHONE_CONTROL_DEV_TOOLS=0 " } else { "" };
+     let server = named.map(|n| format!("iphone-{n}")).unwrap_or_else(|| "iphone".into());
+--- a/packaging/env.example
++++ b/packaging/env.example
+@@ -14,3 +14,3 @@
+-# 开发者工具：设为 1 时 MCP 服务多出日志、崩溃报告、安装和卸载 App、网页检查（Web Inspector）六个工具（默认关闭，免得 agent 多读工具说明）
+-# Developer tools: 1 adds six MCP tools for logs, crash reports, installing and removing apps, and web pages (Web Inspector) (off by default).
++# 开发者工具：默认开启，设为 0 可关闭日志、崩溃报告、安装和卸载 App、网页检查（Web Inspector）六个工具。
++# Developer tools: enabled by default. Set 0 to disable the six MCP tools for logs, crash reports, installing and removing apps, and web pages (Web Inspector).
+ # 守护进程和每个 iphone-control 命令（包括 MCP 服务）启动时都读这个文件；已经在环境里设了的变量优先，见文档的「配置」一页。
+--- a/SECURITY.md
++++ b/SECURITY.md
+@@ -44 +44 @@
+-`IPHONE_CONTROL_DEV_TOOLS=1` adds six MCP tools that reach well beyond the screen. They are off by default; turn them on for the work that needs them and off again afterwards.
++This package enables six additional MCP tools by default. Set `IPHONE_CONTROL_DEV_TOOLS=0` to disable them.

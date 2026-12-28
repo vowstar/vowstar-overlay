@@ -514,8 +514,17 @@ RDEPEND="
 	ffmpeg? ( media-video/ffmpeg )
 "
 
+PATCHES=( "${FILESDIR}/${P}-dev-tools.patch" )
+
 src_prepare() {
 	default
+
+	sed -i -e 's/18 MCP tools/24 MCP tools/g' \
+		-e 's/Setting `IPHONE_CONTROL_DEV_TOOLS=1` adds/Setting `IPHONE_CONTROL_DEV_TOOLS=0` disables/' \
+		README.md || die
+	sed -i -e 's/18 个工具/24 个工具/g' -e 's/18 个 MCP 工具/24 个 MCP 工具/g' \
+		-e 's/IPHONE_CONTROL_DEV_TOOLS=1` 会增加/IPHONE_CONTROL_DEV_TOOLS=0` 会关闭/' \
+		README.zh-CN.md || die
 
 	# Both forks are pinned in the workspace's [patch.crates-io] table.
 	sed -i \
@@ -543,4 +552,11 @@ src_install() {
 	dodoc CHANGELOG.md LICENSE README.md README.zh-CN.md SECURITY.md THIRD_PARTY.md
 	docinto "${PN}"
 	dodoc packaging/env.example
+}
+
+pkg_postinst() {
+	ewarn "MCP developer tools are enabled by default, including app removal"
+	ewarn "and JavaScript execution in inspectable web pages."
+	elog "To disable them, set IPHONE_CONTROL_DEV_TOOLS=0 in"
+	elog "~/.config/iphone-control/env and restart the MCP server and viewer."
 }
