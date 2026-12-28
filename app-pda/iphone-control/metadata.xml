@@ -6,25 +6,21 @@
 		<name>Huang Rui</name>
 	</maintainer>
 	<longdescription lang="en">
-		iphone-control drives a real USB-connected iPhone or iPad from Linux
-		without a Mac or a paid developer account. A long-running daemon owns
-		the device through usbmuxd, offering taps, typing, scrolling,
-		screenshots, app launch and a live viewer over a 0600 Unix socket, and
-		exposes the same actions to Claude Code and other MCP clients. Native
-		control needs iOS 27 or later; older versions use WebDriverAgent signed
-		with a free Apple ID, whose anisette data comes from a third-party
-		server by default and can be pointed at a self-hosted one with
-		ICTL_ANISETTE_URL.
+		iphone-control lets you control an iPhone or iPad over USB or Wi-Fi
+		from the command line, a web browser or an MCP client. A per-user
+		daemon handles pairing, touch input, screenshots and app management.
+		It uses native controls on iOS 27 and later. On iOS 17 through 26 it
+		uses WebDriverAgent signed with an Apple ID.
 	</longdescription>
 	<longdescription lang="zh">
-		iphone-control 让 Linux 无需 Mac 或付费开发者账号即可操作通过 USB
-		连接的 iPhone 或 iPad。常驻守护进程通过 usbmuxd 管理设备，经 0600
-		的 Unix 套接字提供点击、输入、滚动、截图、启动 App 和实时画面，
-		并把同样的操作以 MCP 工具交给 Claude Code 等客户端。原生控制需要
-		iOS 27 及以上，旧版本改用免费 Apple ID 签名的 WebDriverAgent，
-		其 anisette 数据默认取自第三方服务器，可用 ICTL_ANISETTE_URL
-		指向自建服务。
+		iphone-control 可通过 USB 或 Wi-Fi 连接 iPhone 和 iPad，支持从命令行、
+		浏览器或 MCP 客户端操作设备。用户级守护进程负责配对、触控、截图和
+		应用管理。iOS 27 及以上版本支持原生控制，iOS 17 至 26 使用通过
+		Apple ID 签名的 WebDriverAgent。
 	</longdescription>
+	<use>
+		<flag name="diagnostics">Build the iphone-control debug commands for direct device diagnostics</flag>
+	</use>
 	<upstream>
 		<remote-id type="github">Derrors/iphone-control</remote-id>
 		<bugs-to>https://github.com/Derrors/iphone-control/issues</bugs-to>

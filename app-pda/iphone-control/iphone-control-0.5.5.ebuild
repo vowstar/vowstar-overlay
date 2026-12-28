@@ -19,8 +19,6 @@ CRATES="
 	anstyle@1.0.14
 	anyhow@1.0.105
 	apple-bundles@0.21.0
-	apple-flat-package@0.20.0
-	apple-xar@0.20.0
 	arrayvec@0.7.8
 	asn1-rs-derive@0.5.1
 	asn1-rs-derive@0.6.0
@@ -33,11 +31,9 @@ CRATES="
 	async-trait@0.1.92
 	async_zip@0.0.18
 	atomic-waker@1.1.2
-	atomic@0.6.1
 	autocfg@1.5.1
 	aws-lc-rs@1.19.0
 	aws-lc-sys@0.47.0
-	base16ct@0.2.0
 	base16ct@1.0.0
 	base64@0.22.1
 	base64@0.23.1
@@ -51,22 +47,17 @@ CRATES="
 	block-buffer@0.12.1
 	block-padding@0.3.3
 	block-padding@0.4.2
-	block@0.1.6
 	bumpalo@3.20.4
 	bytemuck@1.25.2
 	byteorder-lite@0.1.0
-	byteorder@1.5.0
 	bytes@1.12.2
-	bytesize@1.3.3
-	bzip2-sys@0.1.13+1.0.8
-	bzip2@0.4.4
 	cbc@0.1.2
 	cbc@0.2.1
 	cc@1.11.2
 	cfg-if@1.0.5
 	cfg_aliases@0.2.2
 	chacha20@0.10.2
-	chrono@0.4.45
+	chrono@0.4.46
 	cipher@0.4.4
 	cipher@0.5.2
 	clap@4.6.10
@@ -81,17 +72,14 @@ CRATES="
 	combine@4.6.9
 	compression-codecs@0.4.47
 	compression-core@0.4.34
-	console@0.16.6
+	console@0.16.8
 	const-oid@0.10.3
 	const-oid@0.9.6
 	const_panic@0.2.17
 	constant_time_eq@0.6.1
-	cookie-factory@0.3.3
 	core-foundation-sys@0.8.7
 	core-foundation@0.10.1
-	core-foundation@0.9.4
 	core_detect@1.0.0
-	cpio-archive@0.10.0
 	cpubits@0.1.1
 	cpufeatures@0.2.17
 	cpufeatures@0.3.1
@@ -99,58 +87,45 @@ CRATES="
 	crossbeam-deque@0.8.8
 	crossbeam-epoch@0.9.21
 	crossbeam-utils@0.8.23
-	crypto-bigint@0.5.5
 	crypto-bigint@0.7.11
 	crypto-common@0.1.7
 	crypto-common@0.2.2
+	crypto-primes@0.7.2
 	cryptographic-message-syntax@0.27.0
 	ctr@0.10.1
 	ctutils@0.4.8
-	curve25519-dalek-derive@0.1.1
-	curve25519-dalek@4.1.3
 	darling@0.24.1
 	darling_core@0.24.1
 	darling_macro@0.24.1
 	data-encoding@2.11.1
 	der-parser@10.0.0
 	der@0.7.10
+	der@0.8.3
 	der_derive@0.7.3
+	der_derive@0.8.0
 	deranged@0.5.9
 	des@0.8.1
-	dialoguer@0.12.0
-	difference@2.0.0
 	digest@0.10.7
 	digest@0.11.3
-	dirs-sys@0.4.1
-	dirs@5.0.1
 	displaydoc@0.2.7
-	dlopen2@0.4.1
-	dlopen2_derive@0.2.0
 	dunce@1.0.5
 	dyn-clone@1.0.20
-	ecdsa@0.16.9
 	either@1.19.0
-	elliptic-curve@0.13.8
 	encode_unicode@1.0.0
 	encoding_rs@0.8.44
-	env_filter@2.0.0
-	env_logger@0.11.11
 	equivalent@1.0.3
 	errno@0.3.15
 	fastrand@2.5.0
 	fdeflate@0.3.7
-	ff@0.13.1
-	fiat-crypto@0.2.9
-	figment@0.10.19
 	filetime@0.2.29
 	find-msvc-tools@0.1.15
 	flagset@0.4.7
 	flate2@1.1.11
+	flume@0.12.0
 	fnv@1.0.7
-	foldhash@0.1.5
 	foreign-types-shared@0.1.1
 	foreign-types@0.3.2
-	form_urlencoded@1.2.2
+	form_urlencoded@1.2.3
 	fs_extra@1.3.0
 	funty@2.0.0
 	futures-channel@0.3.34
@@ -166,14 +141,12 @@ CRATES="
 	generic-array@0.14.7
 	getrandom@0.2.17
 	getrandom@0.3.4
-	getrandom@0.4.3
+	getrandom@0.4.4
 	ghash@0.6.0
 	glob@0.3.4
 	goblin@0.9.3
-	group@0.13.0
 	h2@0.4.20
 	hashbrown@0.14.5
-	hashbrown@0.15.5
 	hashbrown@0.17.1
 	heck@0.5.0
 	hex@0.4.3
@@ -182,14 +155,14 @@ CRATES="
 	hmac@0.13.0
 	http-body-util@0.1.5
 	http-body@1.1.0
-	http@1.5.0
+	http@1.6.0
 	httparse@1.10.1
 	httpdate@1.0.3
 	hybrid-array@0.4.15
 	hyper-rustls@0.27.10
 	hyper-tls@0.6.0
-	hyper-util@0.1.21
-	hyper@1.13.0
+	hyper-util@0.1.22
+	hyper@1.13.1
 	iana-time-zone-haiku@0.1.2
 	iana-time-zone@0.1.65
 	icu_collections@2.4.0
@@ -202,23 +175,18 @@ CRATES="
 	ident_case@1.0.1
 	idna@1.1.0
 	idna_adapter@1.2.2
+	if-addrs@0.15.0
 	image@0.25.10
 	indexmap@2.14.2
-	inlinable_string@0.1.15
 	inout@0.1.4
 	inout@0.2.6
 	ipnet@2.12.2
-	is_executable@1.0.6
 	is_terminal_polyfill@1.70.2
 	itertools@0.13.0
 	itoa@1.0.19
-	jiff-core@0.1.7
 	jiff-core@1.0.2
-	jiff-static@0.2.45
 	jiff-static@1.0.3
-	jiff@0.2.45
 	jiff@1.0.3
-	jktcp@0.1.8
 	jni-macros@0.22.4
 	jni-sys-macros@0.4.1
 	jni-sys@0.4.1
@@ -229,21 +197,16 @@ CRATES="
 	konst_kernel@0.3.15
 	lazy_static@1.5.1
 	libc@0.2.191
-	libm@0.2.16
-	libredox@0.1.25
 	linux-raw-sys@0.12.1
 	litemap@0.8.3
 	lock_api@0.4.14
 	log@0.4.35
 	lru-slab@0.1.3
-	lzma-sys@0.1.20
-	malloc_buf@0.0.6
 	matchers@0.2.0
 	md-5@0.10.6
+	mdns-sd@0.23.0
 	memchr@2.8.3
 	mime@0.3.18
-	minicbor-derive@0.15.3
-	minicbor@0.25.1
 	minimal-lexical@0.2.1
 	miniz_oxide@0.8.9
 	miniz_oxide@0.9.1
@@ -256,39 +219,29 @@ CRATES="
 	ns-keyed-archive@0.1.5
 	nskeyedarchiver_converter@0.1.3
 	nu-ansi-term@0.50.3
-	num-bigint-dig@0.8.6
 	num-bigint@0.4.8
 	num-conv@0.2.2
 	num-integer@0.1.47
-	num-iter@0.1.46
 	num-traits@0.2.19
 	numtoa@0.2.4
-	objc-foundation@0.1.1
-	objc@0.2.7
-	objc_id@0.1.1
 	object@0.36.7
 	oid-registry@0.7.1
 	oid-registry@0.8.1
 	once_cell@1.21.4
 	once_cell_polyfill@1.70.2
 	openssl-macros@0.1.1
-	openssl-probe@0.1.6
 	openssl-probe@0.2.2
 	openssl-sys@0.9.118
 	openssl@0.10.82
-	option-ext@0.2.0
 	p12-keystore@0.2.1
-	p12@0.6.3
-	p256@0.13.2
 	parking@2.2.1
 	parking_lot@0.12.5
 	parking_lot_core@0.9.12
 	pastey@0.2.3
 	pbkdf2@0.12.2
 	pbkdf2@0.13.0
-	pear@0.2.9
-	pear_codegen@0.2.9
 	pem-rfc7468@0.7.0
+	pem-rfc7468@1.0.0
 	pem@3.0.6
 	pem@4.0.0
 	percent-encoding@2.3.2
@@ -297,8 +250,10 @@ CRATES="
 	pin-project@1.1.13
 	pkcs12@0.1.0
 	pkcs1@0.7.5
+	pkcs1@0.8.0
 	pkcs5@0.7.1
 	pkcs8@0.10.2
+	pkcs8@0.11.0
 	pkg-config@0.3.34
 	plain@0.2.3
 	plist-macro@0.1.6
@@ -310,8 +265,6 @@ CRATES="
 	potential_utf@0.1.6
 	powerfmt@0.2.1
 	ppv-lite86@0.2.21
-	primeorder@0.13.6
-	proc-macro2-diagnostics@0.10.1
 	proc-macro2@1.0.107
 	pxfm@0.1.30
 	quick-xml@0.42.0
@@ -320,7 +273,7 @@ CRATES="
 	quinn@0.11.12
 	quote@1.0.47
 	r-efi@5.3.0
-	r-efi@6.0.0
+	r-efi@7.2.0
 	radium@0.7.0
 	rand@0.10.3
 	rand@0.8.8
@@ -336,9 +289,8 @@ CRATES="
 	rayon-core@1.13.0
 	rayon@1.12.0
 	rc2@0.8.1
-	rcgen@0.14.10
+	rcgen@0.14.12
 	redox_syscall@0.5.18
-	redox_users@0.4.6
 	ref-cast-impl@1.0.27
 	ref-cast@1.0.27
 	regex-automata@0.4.19
@@ -347,23 +299,20 @@ CRATES="
 	reqwest@0.12.28
 	reqwest@0.13.5
 	ring@0.17.14
-	rmcp-macros@3.12.0
-	rmcp@3.12.0
-	rsa@0.9.10
+	rmcp-macros@3.15.0
+	rmcp@3.15.0
+	rsa@0.10.0
 	rustc-hash@2.1.3
 	rustc_version@0.4.1
 	rusticata-macros@4.1.0
 	rustix@1.1.6
-	rustls-native-certs@0.7.3
 	rustls-native-certs@0.8.5
-	rustls-pemfile@2.2.0
 	rustls-pki-types@1.16.0
 	rustls-platform-verifier-android@0.2.0
 	rustls-platform-verifier@0.7.1
 	rustls-webpki@0.103.17
-	rustls@0.23.46
+	rustls@0.23.49
 	rustversion@1.0.23
-	ruzstd@0.7.3
 	ryu@1.0.23
 	salsa20@0.10.2
 	same-file@1.0.6
@@ -374,29 +323,25 @@ CRATES="
 	scroll@0.12.0
 	scroll_derive@0.12.1
 	scrypt@0.11.0
-	sec1@0.7.3
 	security-framework-sys@2.17.0
-	security-framework@2.11.1
 	security-framework@3.7.0
 	semver@1.0.28
-	serde-xml-rs@0.6.0
-	serde@1.0.229
-	serde_core@1.0.229
-	serde_derive@1.0.229
+	serde@1.0.230
+	serde_core@1.0.230
+	serde_derive@1.0.230
 	serde_derive_internals@0.30.0
-	serde_json@1.0.154
-	serde_spanned@0.6.9
+	serde_json@1.0.157
 	serde_urlencoded@0.7.1
-	serde_yaml@0.9.34+deprecated
 	serdect@0.4.3
 	sha1@0.10.7
+	sha1@0.11.0
 	sha2@0.10.9
-	sha2@0.11.2
+	sha2@0.11.3
 	sharded-slab@0.1.7
-	shell-words@1.1.1
 	shlex@2.0.1
 	signal-hook-registry@1.4.8
 	signature@2.2.0
+	signature@3.0.0
 	simd-adler32@0.3.10
 	simd_cesu8@1.2.0
 	simdutf8@0.1.5
@@ -405,26 +350,25 @@ CRATES="
 	smallvec@1.16.5
 	snafu-derive@0.8.9
 	snafu@0.8.9
+	socket-pktinfo@0.4.2
 	socket2@0.6.5
-	spake2@0.4.0
 	spin@0.9.9
 	spki@0.7.3
+	spki@0.8.1
 	srp@0.7.0-rc.3
 	sse-stream@0.2.6
 	stable_deref_trait@1.2.1
-	static_assertions@1.1.0
 	strsim@0.11.1
 	subtle@2.6.1
-	syn@1.0.109
 	syn@2.0.119
 	syn@3.0.10
 	sync_wrapper@1.0.2
 	synstructure@0.13.2
 	synstructure@0.14.0
 	system-configuration-sys@0.6.0
-	system-configuration@0.7.0
+	system-configuration@0.8.0
 	tap@1.0.1
-	tar@0.4.46
+	tar@0.4.47
 	tempfile@3.27.0
 	termion@4.0.6
 	thiserror-impl@1.0.69
@@ -437,45 +381,35 @@ CRATES="
 	time@0.3.55
 	tinystr@0.8.5
 	tinyvec@1.13.3
-	tls_codec@0.4.2
-	tls_codec_derive@0.4.2
 	tokio-macros@2.7.2
 	tokio-native-tls@0.3.1
 	tokio-rustls@0.26.6
 	tokio-stream@0.1.19
 	tokio-tungstenite@0.27.0
 	tokio-util@0.7.20
-	tokio@1.54.1
-	toml@0.8.23
-	toml_datetime@0.6.11
-	toml_edit@0.22.27
-	toml_write@0.1.2
+	tokio@1.54.2
 	tower-http@0.6.11
 	tower-layer@0.3.3
 	tower-service@0.3.3
 	tower@0.5.3
-	tracing-attributes@0.1.31
+	tracing-attributes@0.1.32
 	tracing-core@0.1.36
 	tracing-log@0.2.0
-	tracing-subscriber@0.3.23
-	tracing@0.1.44
+	tracing-subscriber@0.3.24
+	tracing@0.1.45
 	try-lock@0.2.5
-	tungstenite@0.24.0
 	tungstenite@0.27.0
-	twox-hash@1.6.3
 	typed-path@0.13.0
 	typenum@1.20.1
 	typewit@1.15.2
 	typewit_proc_macros@1.8.1
-	uncased@0.9.10
 	unicode-general-category@1.1.0
 	unicode-ident@1.0.27
 	unicode-normalization@0.1.26
 	unicode-width@0.2.3
 	universal-hash@0.6.1
-	unsafe-libyaml@0.2.11
 	untrusted@0.9.0
-	url@2.5.8
+	url@2.5.9
 	utf-8@0.7.6
 	utf8_iter@1.1.0
 	utf8parse@0.2.2
@@ -499,51 +433,33 @@ CRATES="
 	webpki-root-certs@1.0.12
 	webpki-roots@0.26.11
 	webpki-roots@1.0.12
-	widestring@1.2.1
-	winapi-i686-pc-windows-gnu@0.4.0
 	winapi-util@0.1.11
-	winapi-x86_64-pc-windows-gnu@0.4.0
-	winapi@0.3.9
 	windows-core@0.62.2
 	windows-implement@0.60.2
 	windows-interface@0.59.3
+	windows-link@0.101.0
 	windows-link@0.2.1
 	windows-registry@0.6.1
 	windows-result@0.4.1
 	windows-strings@0.5.1
-	windows-sys@0.48.0
 	windows-sys@0.52.0
-	windows-sys@0.59.0
 	windows-sys@0.61.2
-	windows-targets@0.48.5
 	windows-targets@0.52.6
-	windows_aarch64_gnullvm@0.48.5
 	windows_aarch64_gnullvm@0.52.6
-	windows_aarch64_msvc@0.48.5
 	windows_aarch64_msvc@0.52.6
-	windows_i686_gnu@0.48.5
 	windows_i686_gnu@0.52.6
 	windows_i686_gnullvm@0.52.6
-	windows_i686_msvc@0.48.5
 	windows_i686_msvc@0.52.6
-	windows_x86_64_gnu@0.48.5
 	windows_x86_64_gnu@0.52.6
-	windows_x86_64_gnullvm@0.48.5
 	windows_x86_64_gnullvm@0.52.6
-	windows_x86_64_msvc@0.48.5
 	windows_x86_64_msvc@0.52.6
-	winnow@0.7.15
 	wit-bindgen@0.57.1
 	writeable@0.6.4
 	wyz@0.5.1
 	x509-cert@0.2.5
+	x509-cert@0.3.1
 	x509-certificate@0.24.0
 	x509-parser@0.18.1
-	x509@0.2.0
-	xml-rs@0.8.29
-	xz2@0.1.7
-	yansi@1.0.1
-	yasna@0.5.2
 	yasna@0.6.0
 	yoke-derive@0.8.4
 	yoke@0.8.4
@@ -556,8 +472,7 @@ CRATES="
 	zerotrie@0.2.5
 	zerovec-derive@0.11.7
 	zerovec@0.11.9
-	zip@9.8.2
-	zip_structs@0.2.1
+	zip@9.9.0
 	zlib-rs@0.6.8
 	zmij@1.0.23
 	zopfli@0.8.4
@@ -565,46 +480,55 @@ CRATES="
 	zune-jpeg@0.5.15
 "
 
-IDEVICE_COMMIT="e1cbbabab210de7d90e1b621b9f50be24829f0b0"
+IDEVICE_COMMIT="fb9a4d7b03049ed70e9e5891744d6939a13b5e8f"
+JKTCP_COMMIT="535c381ef6f22c586ddcd9c4899a0f2ce91369fd"
 
 RUST_MIN_VER="1.89"
 
 inherit cargo systemd
 
-DESCRIPTION="Control a USB-connected iPhone from Linux and expose it to AI agents over MCP"
+DESCRIPTION="Control iPhones and iPads over USB or Wi-Fi from Linux"
 HOMEPAGE="https://github.com/Derrors/iphone-control"
 SRC_URI="
 	https://github.com/Derrors/iphone-control/archive/refs/tags/v${PV}.tar.gz -> ${P}.tar.gz
-	https://github.com/Derrors/idevice/archive/${IDEVICE_COMMIT}.tar.gz
+	https://codeload.github.com/Derrors/idevice/tar.gz/${IDEVICE_COMMIT}
 		-> idevice-${IDEVICE_COMMIT}.tar.gz
+	https://codeload.github.com/Derrors/jktcp/tar.gz/${JKTCP_COMMIT}
+		-> jktcp-${JKTCP_COMMIT}.tar.gz
 	${CARGO_CRATE_URIS}
 "
 
 LICENSE="MIT"
 # Dependent crate licenses
 LICENSE+="
-	Apache-2.0 BSD BlueOak-1.0.0 CDLA-Permissive-2.0 ISC MIT MPL-2.0
+	Apache-2.0 BSD CDLA-Permissive-2.0 ISC MIT MPL-2.0
 	Unicode-3.0 ZLIB
 "
 
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
+IUSE="diagnostics ffmpeg"
 
-RDEPEND="app-pda/usbmuxd"
+RDEPEND="
+	app-pda/usbmuxd
+	ffmpeg? ( media-video/ffmpeg )
+"
 
 src_prepare() {
 	default
 
-	# The fork tarball is unpacked locally, so cargo never needs the git source.
-	local idevice="${WORKDIR}/idevice-${IDEVICE_COMMIT}/idevice"
-	local pattern='idevice = { git = "https://github.com/Derrors/idevice", tag = "v0.1.68-1" }'
-	sed -i -e "s|${pattern}|idevice = { path = \"${idevice}\" }|" Cargo.toml || die
-	grep -qF "path = \"${idevice}\"" Cargo.toml || die "idevice git patch not replaced in Cargo.toml"
+	# Both forks are pinned in the workspace's [patch.crates-io] table.
+	sed -i \
+		-e "s|^idevice = { git = .*|idevice = { path = \"../idevice-${IDEVICE_COMMIT}/idevice\" }|" \
+		-e "s|^jktcp = { git = .*|jktcp = { path = \"../jktcp-${JKTCP_COMMIT}\" }|" \
+		Cargo.toml || die
+	sed -i '\|^source = "git+https://github.com/Derrors/|d' Cargo.lock || die
+}
 
-	sed -i '/^name = "idevice"$/,/^$/ { /^source = "git+https:\/\/github\.com\/Derrors\/idevice/d }' Cargo.lock || die
-	if grep -q '^source = "git+https://github.com/Derrors/idevice' Cargo.lock; then
-		die "idevice git source left in Cargo.lock"
-	fi
+src_configure() {
+	local myfeatures=()
+	use diagnostics && myfeatures+=( iphone-control/debug-cmds )
+	cargo_src_configure --locked
 }
 
 src_compile() {
@@ -612,11 +536,11 @@ src_compile() {
 }
 
 src_install() {
-	dobin "$(cargo_target_dir)/iphone-control"
+	dobin "$(cargo_target_dir)/${PN}"
 
 	systemd_douserunit deploy/deb/iphone-control.service
 
-	dodoc CHANGELOG.md LICENSE README.md README.zh-CN.md THIRD_PARTY.md
-	docinto iphone-control
+	dodoc CHANGELOG.md LICENSE README.md README.zh-CN.md SECURITY.md THIRD_PARTY.md
+	docinto "${PN}"
 	dodoc packaging/env.example
 }
