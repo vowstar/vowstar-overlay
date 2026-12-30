@@ -1,7 +1,7 @@
 --- a/crates/ptouch-core/Cargo.toml
 +++ b/crates/ptouch-core/Cargo.toml
-@@ -16,9 +16,7 @@
- bluetooth = ["dep:objc2", "dep:objc2-foundation", "dep:objc2-io-bluetooth"]
+@@ -15,9 +15,7 @@
+ bluetooth = ["dep:libc", "dep:socket2", "dep:zbus", "dep:objc2", "dep:objc2-foundation", "dep:objc2-io-bluetooth"]
  
  [dependencies]
 -# vendored: statically compile libusb from source so release binaries carry no

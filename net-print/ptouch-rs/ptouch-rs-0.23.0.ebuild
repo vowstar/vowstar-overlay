@@ -34,6 +34,9 @@ CRATES="
 	arrayvec@0.7.8
 	as-raw-xcb-connection@1.0.1
 	as-slice@0.2.1
+	asn1-rs-derive@0.5.1
+	asn1-rs-impl@0.2.0
+	asn1-rs@0.6.2
 	async-broadcast@0.7.2
 	async-channel@2.5.0
 	async-executor@1.14.0
@@ -52,6 +55,7 @@ CRATES="
 	av-scenechange@0.14.1
 	av1-grain@0.2.5
 	avif-serialize@0.8.9
+	barcoders@2.0.0
 	base64@0.23.1
 	bit-set@0.10.0
 	bit-vec@0.9.1
@@ -102,11 +106,13 @@ CRATES="
 	csv@1.4.0
 	cursor-icon@1.2.0
 	data-url@0.3.2
+	datamatrix@0.3.3
 	defmt-macros@1.1.1
 	defmt-parser@1.0.0
 	defmt@1.1.1
 	dispatch2@0.3.1
 	dispatch@0.2.0
+	displaydoc@0.2.7
 	dlib@0.5.3
 	document-features@0.2.12
 	downcast-rs@1.2.1
@@ -144,6 +150,7 @@ CRATES="
 	fdeflate@0.3.7
 	fearless_simd@0.4.1
 	find-msvc-tools@0.1.11
+	flagset@0.4.7
 	flate2@1.1.10
 	float-cmp@0.9.0
 	foldhash@0.2.0
@@ -225,6 +232,7 @@ CRATES="
 	memoffset@0.9.1
 	mime@0.3.17
 	mime_guess2@2.3.1
+	minimal-lexical@0.2.1
 	miniz_oxide@0.8.9
 	miniz_oxide@0.9.1
 	moxcms@0.8.1
@@ -236,6 +244,7 @@ CRATES="
 	new_debug_unreachable@1.0.6
 	no_std_io2@0.9.4
 	nohash-hasher@0.2.0
+	nom@7.1.3
 	nom@8.0.0
 	noop_proc_macro@0.3.0
 	num-bigint@0.4.8
@@ -315,6 +324,7 @@ CRATES="
 	pulp@0.22.3
 	pxfm@0.1.30
 	qoi@0.4.1
+	qrcode@0.15.0
 	quick-error@2.0.1
 	quick-xml@0.41.0
 	quote@1.0.47
@@ -353,6 +363,7 @@ CRATES="
 	rustc-hash@1.1.0
 	rustc-hash@2.1.3
 	rustc_version@0.4.1
+	rusticata-macros@4.1.0
 	rustix@0.38.44
 	rustix@1.1.4
 	rustversion@1.0.23
@@ -386,6 +397,8 @@ CRATES="
 	smithay-clipboard@0.7.3
 	smol_str@0.2.2
 	smol_str@0.3.6
+	snmp2@0.5.3
+	socket2@0.6.5
 	stable_deref_trait@1.2.1
 	static_assertions@1.1.0
 	strict-num@0.1.1
@@ -394,6 +407,7 @@ CRATES="
 	swash@0.2.10
 	syn@2.0.119
 	syn@3.0.4
+	synstructure@0.13.2
 	sys-locale@0.3.2
 	tempfile@3.27.0
 	thiserror-impl@1.0.69
@@ -567,7 +581,7 @@ BDEPEND="virtual/pkgconfig"
 
 RUST_MIN_VER="1.95"
 
-PATCHES=( "${FILESDIR}"/${PN}-0.8.5-system-libusb.patch )
+PATCHES=( "${FILESDIR}"/${PN}-0.23.0-system-libusb.patch )
 
 # rust does not use *FLAGS from make.conf, silence portage warning
 QA_FLAGS_IGNORED="
